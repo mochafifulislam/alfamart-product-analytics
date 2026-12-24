@@ -14,7 +14,8 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
-  ReferenceLine
+  ReferenceLine,
+  ReferenceArea
 } from 'recharts';
 import {
   Download,
@@ -624,16 +625,23 @@ export default function App() {
   const dailyTrendData = useMemo(() => {
     const byDay = {};
     filteredFacts.forEach((f) => {
-      if (!byDay[f.tanggal]) byDay[f.tanggal] = { date: f.tanggal.slice(5), regular: 0, promo: 0 };
-      if (f.isPromo) byDay[f.tanggal].promo += f.netSales;
-      else byDay[f.tanggal].regular += f.netSales;
+      if (!byDay[f.tanggal]) {
+        byDay[f.tanggal] = { date: f.tanggal.slice(5), fullDate: f.tanggal, total: 0, regular: 0, promo: 0, hasPromo: false };
+      }
+      byDay[f.tanggal].total += f.netSales;
+      if (f.isPromo) {
+        byDay[f.tanggal].promo += f.netSales;
+        byDay[f.tanggal].hasPromo = true;
+      } else {
+        byDay[f.tanggal].regular += f.netSales;
+      }
     });
     return Object.entries(byDay)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([, v]) => ({
         date: v.date,
         regular: Number((v.regular / 1_000_000).toFixed(2)),
-        promo: Number((v.promo / 1_000_000).toFixed(2))
+        promo: Number((v.total / 1_000_000).toFixed(2))
       }));
   }, [filteredFacts]);
 
@@ -1201,27 +1209,35 @@ export default function App() {
             </section>
 
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5">
-                <div className="mb-3">
-                  <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Daily Net Sales Trend: Promo vs Regular</h2>
-                  <p className="text-xs text-slate-500">Data harian asli dari transaksi_harian.csv</p>
+              <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl shadow-xs p-5">
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <div>
+                    <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Daily Net Sales Trend: Promo vs Regular (Jul - Dec 2026)</h2>
+                    <p className="text-xs text-slate-500">With reference bands showing major promo periods (JSM, Payday, 11.11, 12.12)</p>
+                  </div>
                 </div>
                 <div className="w-full h-[300px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={dailyTrendData} margin={{ top: 18, right: 20, left: 0, bottom: 5 }}>
+                    <LineChart data={dailyTrendData} margin={{ top: 22, right: 20, left: 0, bottom: 5 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                       <XAxis dataKey="date" stroke="#64748B" fontSize={10} interval="preserveStartEnd" />
-                      <YAxis stroke="#64748B" fontSize={10} tickFormatter={(v) => `${v} Jt`} />
+                      <YAxis stroke="#64748B" fontSize={10} tickFormatter={(v) => `Rp ${v} Jt`} />
                       <Tooltip formatter={(val, name) => [`Rp ${val} Jt`, name]} />
-                      <Legend wrapperStyle={{ fontSize: '12px', fontWeight: 600 }} />
-                      <Line type="monotone" dataKey="promo" name="Promo Event" stroke="#ED1C24" strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="regular" name="Reguler" stroke="#003A70" strokeWidth={2} dot={false} />
+                      <Legend verticalAlign="top" align="right" wrapperStyle={{ fontSize: '12px', fontWeight: 600, paddingBottom: '12px' }} />
+
+                      <ReferenceArea x1="08-01" x2="08-05" fill="#ED1C24" fillOpacity={0.12} label={{ value: 'JSM', position: 'top', fontSize: 10, fontWeight: 700, fill: '#003A70' }} />
+                      <ReferenceArea x1="08-25" x2="08-29" fill="#ED1C24" fillOpacity={0.12} label={{ value: 'Payday', position: 'top', fontSize: 10, fontWeight: 700, fill: '#003A70' }} />
+                      <ReferenceArea x1="11-09" x2="11-13" fill="#ED1C24" fillOpacity={0.12} label={{ value: '11.11', position: 'top', fontSize: 10, fontWeight: 700, fill: '#003A70' }} />
+                      <ReferenceArea x1="12-10" x2="12-14" fill="#ED1C24" fillOpacity={0.12} label={{ value: '12.12', position: 'top', fontSize: 10, fontWeight: 700, fill: '#003A70' }} />
+
+                      <Line type="linear" dataKey="promo" name="Promo Event" stroke="#C83E37" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
+                      <Line type="linear" dataKey="regular" name="Regular" stroke="#002F6C" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5">
+              <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl shadow-xs p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div>
                     <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Promo Sales vs Gross Profit per Event</h2>
