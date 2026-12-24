@@ -42,7 +42,8 @@ import {
   FileWarning,
   Store,
   Truck,
-  Loader2
+  Loader2,
+  Sparkles
 } from 'lucide-react';
 
 // ============================================================================
@@ -234,7 +235,7 @@ export default function App() {
   const [skuRowLimit, setSkuRowLimit] = useState('Semua');
   const [principalSearch, setPrincipalSearch] = useState('');
   const [principalSort, setPrincipalSort] = useState({ key: 'sales', dir: 'desc' });
-
+  const [oosSearch, setOosSearch] = useState('');
   // Fetch & ETL all 4 CSV files on mount
   useEffect(() => {
     let mounted = true;
@@ -622,6 +623,53 @@ export default function App() {
     return { sales, profit, uplift, regAvg, proAvg, profitableCount, dilutiveCount, total: promoEvents.length };
   }, [promoEvents, filteredFacts]);
 
+  // Tab 4: Store Performance & Stockout (OOS) Alert
+  const storePerformance = useMemo(() => {
+    const map = {};
+    filteredFacts.forEach((f) => {
+      if (!f.store) return;
+      if (!map[f.store]) {
+        map[f.store] = {
+          store: f.store,
+          cluster: f.cluster,
+          sales: 0,
+          profit: 0,
+          oosEvents: 0,
+          rows: 0
+        };
+      }
+      map[f.store].sales += f.netSales;
+      map[f.store].profit += f.profit;
+      if (f.isOos) map[f.store].oosEvents += 1;
+      map[f.store].rows += 1;
+    });
+    return Object.values(map)
+      .map((s) => ({
+        ...s,
+        salesJt: Number((s.sales / 1_000_000).toFixed(1)),
+        profitJt: Number((s.profit / 1_000_000).toFixed(1)),
+        marginPct: s.sales > 0 ? (s.profit / s.sales) * 100 : 0,
+        oosRate: s.rows > 0 ? (s.oosEvents / s.rows) * 100 : 0
+      }))
+      .sort((a, b) => b.sales - a.sales);
+  }, [filteredFacts]);
+
+  const oosRiskList = useMemo(() => {
+    const q = oosSearch.trim().toLowerCase();
+    return [...skuList]
+      .filter((s) => s.oosDays > 0)
+      .filter((s) => {
+        if (!q) return true;
+        return (
+          s.id.toLowerCase().includes(q) ||
+          s.name.toLowerCase().includes(q) ||
+          s.principal.toLowerCase().includes(q) ||
+          s.abcXyz.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => b.oosDays - a.oosDays);
+  }, [skuList, oosSearch]);
+
   const dailyTrendData = useMemo(() => {
     const byDay = {};
     filteredFacts.forEach((f) => {
@@ -763,6 +811,10 @@ export default function App() {
       headers = ['ID', 'Nama Event', 'Bulan', 'Mekanisme', 'Diskon %', 'Subsidi %', 'Sales (Rp)', 'Gross Profit (Rp)', 'Rekomendasi'];
       rows = promoEvents.map((e) => [e.id, `"${e.name}"`, e.month, e.mechanism, e.discount, e.subsidy, Math.round(e.sales), Math.round(e.profit), `"${e.rec}"`].join(','));
       filename = 'Alfamart_Efektivitas_Promosi_H2_2026.csv';
+    } else if (activeTab === 'stores') {
+      headers = ['Kode Toko', 'Klaster', 'Net Sales (Rp)', 'Gross Profit (Rp)', 'GM %', 'OOS Events', 'OOS Rate %'];
+      rows = storePerformance.map((s) => [s.store, s.cluster, Math.round(s.sales), Math.round(s.profit), s.marginPct.toFixed(2), s.oosEvents, s.oosRate.toFixed(2)].join(','));
+      filename = 'Alfamart_Performa_Toko_OOS_H2_2026.csv';
     } else {
       headers = ['Kode', 'Principal', 'Distributor', 'Kategori', 'Lead Time (Hari)', 'MOQ (Karton)', 'Rebate %', 'Revenue Contribution (Rp)'];
       rows = masterPrincipalTable.map((p) => [p.code, `"${p.name}"`, `"${p.distributor}"`, p.category, p.leadTime, p.moq, p.rebatePct, Math.round(p.sales)].join(','));
@@ -804,22 +856,22 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F4F6FA] text-slate-800 font-sans flex flex-col">
-      {/* 1. UNIFIED STICKY HEADER + NAVIGATION + GLOBAL FILTER BAR */}
-      <div className="sticky top-0 z-50 shadow-sm">
+      {/* 1. UNIFIED HEADER (STATIC ON MOBILE, STICKY ON DESKTOP) + NAV + FILTER */}
+      <div className="md:sticky md:top-0 z-50 shadow-sm">
         <header className="bg-gradient-to-r from-[#ED1C24] via-[#D61820] to-[#B8141B] text-white">
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
             <div>
               <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-white">
                 Executive Product &amp; Promotion Analytics
               </h1>
-              <p className="text-[11px] sm:text-xs text-red-50 flex flex-wrap items-center gap-1.5 mt-0.5">
-                <Building2 className="w-3.5 h-3.5 text-[#FFCD00]" />
+              <p className="text-[11px] sm:text-xs text-red-50 flex items-center gap-1.5 mt-0.5">
+                <Building2 className="w-3.5 h-3.5 shrink-0 text-[#FFCD00]" />
                 <span>Product Analyst Specialist — PT Sumber Alfaria Trijaya Tbk (Alfamart)</span>
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5 self-start md:self-center">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/15 border border-white/25 text-[11px] font-semibold text-white">
+            <div className="flex items-center gap-2 self-start md:self-center">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/15 border border-white/25 text-[11px] font-semibold text-white">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#FFCD00]" />
                 Live CSV: {fmtNum(rawData.facts.length)} Baris Bersih
               </span>
@@ -838,7 +890,8 @@ export default function App() {
                 {[
                   { id: 'product', label: '1. Efisiensi Produk & Principal', icon: BarChart3 },
                   { id: 'promo', label: '2. Efektivitas Promosi', icon: Tag },
-                  { id: 'governance', label: '3. Governance & Master Data', icon: Database }
+                  { id: 'governance', label: '3. Governance & Master Data', icon: Database },
+                  { id: 'stores', label: '4. Performa Toko & OOS', icon: Store }
                 ].map((t) => {
                   const Icon = t.icon;
                   const active = activeTab === t.id;
@@ -1327,10 +1380,10 @@ export default function App() {
         {activeTab === 'governance' && (
           <div className="space-y-5">
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              <div className="bg-white border border-slate-200 border-t-4 border-t-[#003A70] rounded-xl shadow-xs p-4">
+              <div className="bg-white border border-slate-200 border-t-4 border-t-[#005BAA] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Raw Rows Audited</span>
-                  <Database className="w-4 h-4 text-[#003A70]" />
+                  <Database className="w-4 h-4 text-[#005BAA]" />
                 </div>
                 <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{fmtNum(rawData.rawRowsCount)}</p>
                 <p className="text-[11px] text-slate-500 mt-0.5">transaksi_harian.csv</p>
@@ -1342,7 +1395,7 @@ export default function App() {
                 </div>
                 <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{fmtNum(rawData.facts.length)}</p>
                 <p className="text-[11px] text-emerald-700 font-semibold mt-0.5">
-                  {rawData.rawRowsCount ? ((rawData.facts.length / rawData.rawRowsCount) * 100).toFixed(1).replace('.', ',') : 0}% lolos validasi ETL
+                  {rawData.rawRowsCount > 0 ? ((rawData.facts.length / rawData.rawRowsCount) * 100).toFixed(1).replace('.', ',') : 0}% lolos validasi ETL
                 </p>
               </div>
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#005BAA] rounded-xl shadow-xs p-4">
@@ -1350,8 +1403,8 @@ export default function App() {
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Master SKU</span>
                   <Package className="w-4 h-4 text-[#005BAA]" />
                 </div>
-                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{rawData.masterSkuCount} SKU</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">{skuList.length} aktif terjual</p>
+                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{fmtNum(rawData.masterSkuCount)} SKU</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">{skuList.length} aktif terjual di H2</p>
               </div>
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#FFCD00] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
@@ -1359,7 +1412,7 @@ export default function App() {
                   <Truck className="w-4 h-4 text-amber-600" />
                 </div>
                 <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{rawData.masterPrincipals.length}</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">master_supplier_principal.csv</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">terdaftar di master governance</p>
               </div>
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#ED1C24] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
@@ -1379,16 +1432,16 @@ export default function App() {
               <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5">
                 <div className="mb-3">
                   <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Kategori Standardization &amp; Revenue Share</h2>
-                  <p className="text-xs text-slate-500">Dihitung langsung dari master_produk.csv (TRIM + Proper Case)</p>
+                  <p className="text-xs text-slate-500">Hasil normalisasi TRIM + Proper Case dari master_produk.csv</p>
                 </div>
-                <div className="w-full h-[300px]">
+                <div className="w-full h-[280px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={categoryGovData} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                       <XAxis dataKey="name" stroke="#475569" fontSize={11} fontWeight={600} />
                       <YAxis stroke="#64748B" fontSize={11} tickFormatter={(v) => `${v} Jt`} />
-                      <Tooltip formatter={(val, _, item) => [`Rp ${val} Jt (${item.payload.skuCount} SKU • ${item.payload.rawVariants} raw variants)`, 'Net Sales']} />
-                      <Bar dataKey="salesJt" name="Net Sales (Rp Jt)" radius={[6, 6, 0, 0]} maxBarSize={52}>
+                      <Tooltip formatter={(val) => [`Rp ${val} Jt`, 'Net Sales']} />
+                      <Bar dataKey="salesJt" name="Net Sales (Rp Jt)" radius={[6, 6, 0, 0]} maxBarSize={48}>
                         {categoryGovData.map((entry, idx) => (
                           <Cell key={idx} fill={entry.color} />
                         ))}
@@ -1399,14 +1452,11 @@ export default function App() {
               </div>
 
               <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <div>
-                    <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Distribusi Klaster Toko</h2>
-                    <p className="text-xs text-slate-500">Perbandingan Net Sales vs Gross Margin antar klaster lokasi</p>
-                  </div>
-                  <Store className="w-5 h-5 text-[#005BAA]" />
+                <div className="mb-3">
+                  <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Distribusi Klaster Toko (Sales vs Profit)</h2>
+                  <p className="text-xs text-slate-500">Perbandingan omzet &amp; gross profit antar klaster toko</p>
                 </div>
-                <div className="w-full h-[300px]">
+                <div className="w-full h-[280px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={clusterDistData} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
@@ -1414,8 +1464,8 @@ export default function App() {
                       <YAxis stroke="#64748B" fontSize={11} tickFormatter={(v) => `${v} Jt`} />
                       <Tooltip formatter={(val, name) => [`Rp ${val} Jt`, name]} />
                       <Legend wrapperStyle={{ fontSize: '12px', fontWeight: 600 }} />
-                      <Bar dataKey="salesJt" name="Net Sales (Rp Jt)" fill="#005BAA" radius={[6, 6, 0, 0]} maxBarSize={44} />
-                      <Bar dataKey="marginJt" name="Gross Margin (Rp Jt)" fill="#FFCD00" radius={[6, 6, 0, 0]} maxBarSize={44} />
+                      <Bar dataKey="salesJt" name="Net Sales (Rp Jt)" fill="#005BAA" radius={[4, 4, 0, 0]} maxBarSize={42} />
+                      <Bar dataKey="marginJt" name="Gross Profit (Rp Jt)" fill="#10B981" radius={[4, 4, 0, 0]} maxBarSize={42} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -1425,8 +1475,8 @@ export default function App() {
             <section className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
               <div className="px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
                 <div>
-                  <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Master Supplier &amp; Principal Directory</h2>
-                  <p className="text-xs text-slate-500">Menampilkan {masterPrincipalTable.length} dari {rawData.masterPrincipals.length} Principal aktif</p>
+                  <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Master Principal &amp; Supplier Governance</h2>
+                  <p className="text-xs text-slate-500">Menampilkan {masterPrincipalTable.length} principal dari master_supplier_principal.csv</p>
                 </div>
                 <div className="relative w-full sm:w-72">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2" />
@@ -1446,13 +1496,13 @@ export default function App() {
                     <tr>
                       {[
                         { k: 'code', l: 'Kode' },
-                        { k: 'name', l: 'Nama Principal' },
+                        { k: 'name', l: 'Principal' },
                         { k: 'distributor', l: 'Distributor' },
                         { k: 'category', l: 'Kategori' },
-                        { k: 'leadTime', l: 'Lead Time (Hari)', right: true },
-                        { k: 'moq', l: 'MOQ (Karton)', right: true },
+                        { k: 'leadTime', l: 'Lead Time', right: true },
+                        { k: 'moq', l: 'MOQ', right: true },
                         { k: 'rebatePct', l: 'Rebate %', right: true },
-                        { k: 'sales', l: 'Revenue Contribution', right: true }
+                        { k: 'sales', l: 'Revenue', right: true }
                       ].map((col) => (
                         <th
                           key={col.k}
@@ -1473,18 +1523,132 @@ export default function App() {
                         <td className="px-4 py-2.5 font-mono font-bold text-[#005BAA] whitespace-nowrap">{p.code}</td>
                         <td className="px-4 py-2.5 font-semibold text-slate-800 whitespace-nowrap">{p.name}</td>
                         <td className="px-4 py-2.5 text-slate-600 whitespace-nowrap">{p.distributor}</td>
-                        <td className="px-4 py-2.5 whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1.5 text-slate-700">
-                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[p.category] || '#005BAA' }} />
-                            {p.category}
-                          </span>
-                        </td>
+                        <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap">{p.category}</td>
                         <td className="px-4 py-2.5 text-right tabular-nums text-slate-700 whitespace-nowrap">{p.leadTime} hari</td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-slate-700 whitespace-nowrap">{p.moq} ktn</td>
-                        <td className="px-4 py-2.5 text-right tabular-nums font-bold text-emerald-700 whitespace-nowrap">{p.rebatePct.toFixed(1).replace('.', ',')}%</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-slate-700 whitespace-nowrap">{fmtNum(p.moq)} ktn</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-emerald-700 whitespace-nowrap">{p.rebatePct.toFixed(1).replace('.', ',')}%</td>
                         <td className="px-4 py-2.5 text-right tabular-nums font-bold text-[#003A70] whitespace-nowrap">{fmtRpShort(p.sales)}</td>
                       </tr>
                     ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {activeTab === 'stores' && (
+          <div className="space-y-5">
+            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white border border-slate-200 border-t-4 border-t-[#005BAA] rounded-xl shadow-xs p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Toko Aktif</span>
+                  <Store className="w-4 h-4 text-[#005BAA]" />
+                </div>
+                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{storePerformance.length} Toko</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">Sesuai filter klaster &amp; periode</p>
+              </div>
+              <div className="bg-white border border-slate-200 border-t-4 border-t-emerald-500 rounded-xl shadow-xs p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Top Store Sales</span>
+                  <TrendingUp className="w-4 h-4 text-emerald-600" />
+                </div>
+                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">
+                  {storePerformance[0] ? storePerformance[0].store : '-'}
+                </p>
+                <p className="text-[11px] text-emerald-700 font-semibold mt-0.5">
+                  {storePerformance[0] ? `${fmtRpShort(storePerformance[0].sales)} (${storePerformance[0].cluster})` : '-'}
+                </p>
+              </div>
+              <div className="bg-white border border-slate-200 border-t-4 border-t-[#ED1C24] rounded-xl shadow-xs p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Kejadian OOS</span>
+                  <AlertTriangle className="w-4 h-4 text-[#ED1C24]" />
+                </div>
+                <p className="text-2xl font-extrabold text-[#ED1C24] tabular-nums mt-2">{fmtNum(t1Kpi.oosEvents)}</p>
+                <p className="text-[11px] text-[#ED1C24] font-medium mt-0.5">OOS Rate: {t1Kpi.oosRate.toFixed(2).replace('.', ',')}%</p>
+              </div>
+              <div className="bg-white border border-slate-200 border-t-4 border-t-[#FFCD00] rounded-xl shadow-xs p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">SKU Risiko OOS</span>
+                  <Package className="w-4 h-4 text-amber-600" />
+                </div>
+                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{oosRiskList.length} SKU</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">Pernah stok = 0 di periode aktif</p>
+              </div>
+            </section>
+
+            <section className="bg-white border border-slate-200 rounded-xl shadow-xs p-5">
+              <div className="mb-3">
+                <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Store Performance Ranking (Net Sales vs Gross Profit)</h2>
+                <p className="text-xs text-slate-500">Performa penjualan &amp; profit per kode toko dari transaksi_harian.csv</p>
+              </div>
+              <div className="w-full h-[320px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={storePerformance} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                    <XAxis dataKey="store" stroke="#475569" fontSize={11} fontWeight={600} />
+                    <YAxis stroke="#64748B" fontSize={11} tickFormatter={(v) => `${v} Jt`} />
+                    <Tooltip formatter={(val, name) => [`Rp ${val} Jt`, name]} />
+                    <Legend wrapperStyle={{ fontSize: '12px', fontWeight: 600 }} />
+                    <Bar dataKey="salesJt" name="Net Sales (Rp Jt)" fill="#005BAA" radius={[4, 4, 0, 0]} maxBarSize={36} />
+                    <Bar dataKey="profitJt" name="Gross Profit (Rp Jt)" fill="#10B981" radius={[4, 4, 0, 0]} maxBarSize={36} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </section>
+
+            <section className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-[#003A70]">OOS Risk Monitor (Daftar SKU Paling Sering Stockout)</h2>
+                  <p className="text-xs text-slate-500">Diurutkan dari jumlah kejadian stok = 0 terbanyak</p>
+                </div>
+                <div className="relative w-full sm:w-72">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2" />
+                  <input
+                    type="text"
+                    value={oosSearch}
+                    onChange={(e) => setOosSearch(e.target.value)}
+                    placeholder="Cari SKU, produk, principal..."
+                    className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#005BAA]"
+                  />
+                </div>
+              </div>
+              <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead className="sticky top-0 bg-[#ED1C24] text-white z-10 text-[11px] uppercase font-bold">
+                    <tr>
+                      <th className="px-4 py-3 whitespace-nowrap">SKU ID</th>
+                      <th className="px-4 py-3 whitespace-nowrap">Nama Produk</th>
+                      <th className="px-4 py-3 whitespace-nowrap">Principal</th>
+                      <th className="px-4 py-3 whitespace-nowrap">ABC-XYZ</th>
+                      <th className="px-4 py-3 text-right whitespace-nowrap">OOS Events</th>
+                      <th className="px-4 py-3 text-right whitespace-nowrap">OOS Rate</th>
+                      <th className="px-4 py-3 whitespace-nowrap">Prioritas</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-xs">
+                    {oosRiskList.map((sku) => {
+                      const isCritical = sku.abcXyz === 'AX' || sku.abcXyz === 'AY';
+                      return (
+                        <tr key={sku.id} className="hover:bg-[#005BAA]/5 transition-colors">
+                          <td className="px-4 py-2.5 font-mono font-bold text-[#005BAA] whitespace-nowrap">{sku.id}</td>
+                          <td className="px-4 py-2.5 font-semibold text-slate-800 whitespace-nowrap">{sku.name}</td>
+                          <td className="px-4 py-2.5 text-slate-600 whitespace-nowrap">{sku.principal}</td>
+                          <td className="px-4 py-2.5 whitespace-nowrap">
+                            <span className="px-2 py-0.5 rounded bg-slate-100 text-[#003A70] font-mono font-bold border border-slate-200">{sku.abcXyz}</span>
+                          </td>
+                          <td className="px-4 py-2.5 text-right tabular-nums font-bold text-[#ED1C24] whitespace-nowrap">{fmtNum(sku.oosDays)}</td>
+                          <td className="px-4 py-2.5 text-right tabular-nums text-slate-700 whitespace-nowrap">{sku.oos.toFixed(1).replace('.', ',')}%</td>
+                          <td className="px-4 py-2.5 whitespace-nowrap">
+                            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isCritical ? 'bg-[#ED1C24] text-white' : 'bg-amber-100 text-amber-800'}`}>
+                              {isCritical ? 'Kritis (Hero SKU)' : 'Monitor'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
