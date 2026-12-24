@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   ScatterChart,
   Scatter,
@@ -14,8 +14,7 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
-  ReferenceLine,
-  ReferenceArea
+  ReferenceLine
 } from 'recharts';
 import {
   Download,
@@ -41,12 +40,12 @@ import {
   RotateCcw,
   FileWarning,
   Store,
-  Truck
+  Truck,
+  Loader2
 } from 'lucide-react';
 
 // ============================================================================
-// 1. VERIFIED H2 2026 CORPORATE DATA (PT SUMBER ALFARIA TRIJAYA TBK)
-//    Source: Alfamart_PAD_Master_Governance.xlsx (03_Fact_Sales_Clean • 43.767 rows)
+// 1. KONFIGURASI WARNA & KONSTANTA
 // ============================================================================
 
 const CATEGORY_COLORS = {
@@ -57,232 +56,13 @@ const CATEGORY_COLORS = {
   Dairy: '#F59E0B'
 };
 
-const CATEGORIES = ['All', 'Beverages', 'Personal Care', 'Home Care', 'Snacks', 'Dairy'];
-const CLUSTERS = ['All', 'Residential', 'Transit', 'Urban'];
-const PERIODS = [
-  { id: 'All', label: 'Semua Periode (H2 2026)' },
-  { id: 'Jul', label: 'Juli 2026' },
-  { id: 'Agu', label: 'Agustus 2026' },
-  { id: 'Sep', label: 'September 2026' },
-  { id: 'Okt', label: 'Oktober 2026' },
-  { id: 'Nov', label: 'November 2026' },
-  { id: 'Des', label: 'Desember 2026' }
-];
-const PROMO_MECHANISMS = ['All', 'Discount %', 'Bundling', 'Tebus Murah', 'B1G1'];
-
-// Verified Grand Totals (Tab 1)
-const BASE_KPI = {
-  sales: 4355547970,      // Rp 4.355.547.970 (Rp 4,36 M)
-  profit: 1034659965,     // Rp 1.034.659.965 (Rp 1,03 M)
-  marginPct: 23.75,       // 23,75%
-  gmroi: 13.36,           // 13,36x
-  oosEvents: 716,         // 716 / 43.767 rows
-  totalRows: 43767        // 1,64% OOS Rate
-};
-
-// Share multipliers for dynamic global filtering
-const CLUSTER_SHARES = {
-  All: 1,
-  Residential: 0.402,
-  Transit: 0.304,
-  Urban: 0.294
-};
-
-const PERIOD_SHARES = {
-  All: 1,
-  Jul: 0.162,
-  Agu: 0.171,
-  Sep: 0.158,
-  Okt: 0.169,
-  Nov: 0.164,
-  Des: 0.176
-};
-
-const CATEGORY_SHARES = {
-  All: { sales: 1, profit: 1, oos: 1 },
-  Beverages: { sales: 0.268, profit: 0.275, oos: 0.23 },
-  'Personal Care': { sales: 0.224, profit: 0.238, oos: 0.17 },
-  'Home Care': { sales: 0.201, profit: 0.198, oos: 0.19 },
-  Snacks: { sales: 0.168, profit: 0.159, oos: 0.22 },
-  Dairy: { sales: 0.139, profit: 0.130, oos: 0.19 }
-};
-
-// Exact Verified Top 5 Principal Profit Ranking
-const TOP_PRINCIPALS = [
-  { name: 'PT Sinar Sosro', profit: 124315165, sales: 518270680, category: 'Beverages' },
-  { name: 'PT Tirta Investama (Danone)', profit: 92241330, sales: 363618975, category: 'Beverages' },
-  { name: 'PT Santos Jaya Abadi (Kapal Api)', profit: 90827480, sales: 382365100, category: 'Beverages' },
-  { name: 'PT GarudaFood Putra Putri Jaya', profit: 77079430, sales: 358157650, category: 'Snacks' },
-  { name: 'PT Mondelez Indonesia', profit: 75974040, sales: 285998560, category: 'Snacks' }
-];
-
-// SKU Efficiency Quadrant & ABC-XYZ Action Matrix Data
-const SKU_DATA = [
-  { id: 'SKU-0090', name: 'Ultra Dishwash Cool Mint 100g', category: 'Home Care', principal: 'PT Unilever Indonesia Tbk', abcXyz: 'AX', qty: 156, sales: 48200000, margin: 28.4, gmroi: 17.6, oos: 0.9, cluster: 'All' },
-  { id: 'SKU-0030', name: 'Max Facial Wash Strawberry 150g', category: 'Personal Care', principal: 'PT Paragon Technology', abcXyz: 'AX', qty: 128, sales: 44600000, margin: 32.8, gmroi: 16.4, oos: 1.1, cluster: 'Residential' },
-  { id: 'SKU-0088', name: 'Pro Body Wash Original 250ml', category: 'Personal Care', principal: 'PT Kao Indonesia', abcXyz: 'AX', qty: 142, sales: 49800000, margin: 30.2, gmroi: 15.9, oos: 1.2, cluster: 'All' },
-  { id: 'SKU-0113', name: 'Fresh Dishwash Cool Mint 100g', category: 'Home Care', principal: 'PT Wings Surya', abcXyz: 'AY', qty: 134, sales: 39100000, margin: 25.9, gmroi: 14.8, oos: 1.4, cluster: 'Residential' },
-  { id: 'SKU-0052', name: 'Prima Toothpaste Classic 600ml', category: 'Personal Care', principal: 'PT Unilever Indonesia Tbk', abcXyz: 'AX', qty: 118, sales: 42300000, margin: 29.5, gmroi: 14.2, oos: 1.0, cluster: 'All' },
-  { id: 'SKU-0012', name: 'Teh Botol Sosro Original 450ml', category: 'Beverages', principal: 'PT Sinar Sosro', abcXyz: 'AX', qty: 165, sales: 61400000, margin: 27.6, gmroi: 18.1, oos: 0.8, cluster: 'Transit' },
-  { id: 'SKU-0014', name: 'Aqua Air Mineral 600ml', category: 'Beverages', principal: 'PT Tirta Investama (Danone)', abcXyz: 'AX', qty: 172, sales: 54900000, margin: 25.4, gmroi: 17.9, oos: 1.1, cluster: 'All' },
-  { id: 'SKU-0021', name: 'Kapal Api Special Mix 10s', category: 'Beverages', principal: 'PT Santos Jaya Abadi (Kapal Api)', abcXyz: 'AX', qty: 138, sales: 47200000, margin: 26.8, gmroi: 15.2, oos: 1.3, cluster: 'Transit' },
-  { id: 'SKU-0070', name: 'Garuda Kacang Atom 130g', category: 'Snacks', principal: 'PT GarudaFood Putra Putri Jaya', abcXyz: 'AY', qty: 122, sales: 36800000, margin: 24.5, gmroi: 13.7, oos: 1.6, cluster: 'Urban' },
-  { id: 'SKU-0078', name: 'Oreo Vanilla Multipack 133g', category: 'Snacks', principal: 'PT Mondelez Indonesia', abcXyz: 'AY', qty: 114, sales: 38400000, margin: 26.9, gmroi: 13.4, oos: 1.8, cluster: 'Transit' },
-  { id: 'SKU-0061', name: 'Ultra UHT Milk Chocolate 250ml', category: 'Dairy', principal: 'PT Ultrajaya Milk Industry', abcXyz: 'AX', qty: 146, sales: 41200000, margin: 22.8, gmroi: 13.9, oos: 1.2, cluster: 'Residential' },
-  { id: 'SKU-0095', name: 'Le Minerale 600ml', category: 'Beverages', principal: 'PT Mayora Indah Tbk', abcXyz: 'BX', qty: 148, sales: 33500000, margin: 19.2, gmroi: 13.1, oos: 0.9, cluster: 'Transit' },
-  { id: 'SKU-0091', name: 'Sunlight Jeruk Nipis 650ml', category: 'Home Care', principal: 'PT Unilever Indonesia Tbk', abcXyz: 'BX', qty: 136, sales: 35200000, margin: 19.8, gmroi: 12.8, oos: 1.3, cluster: 'Residential' },
-  { id: 'SKU-0102', name: 'Sunsilk Soft & Smooth 320ml', category: 'Personal Care', principal: 'PT Unilever Indonesia Tbk', abcXyz: 'BY', qty: 62, sales: 29400000, margin: 31.4, gmroi: 11.6, oos: 2.0, cluster: 'Urban' },
-  { id: 'SKU-0108', name: 'Wardah Lightening Face Wash 100ml', category: 'Personal Care', principal: 'PT Paragon Technology', abcXyz: 'BY', qty: 54, sales: 26800000, margin: 34.2, gmroi: 12.1, oos: 2.3, cluster: 'Urban' },
-  { id: 'SKU-0115', name: 'Greenfields Fresh Milk 1L', category: 'Dairy', principal: 'PT Greenfields Indonesia', abcXyz: 'AZ', qty: 58, sales: 28100000, margin: 28.6, gmroi: 10.9, oos: 2.8, cluster: 'Residential' },
-  { id: 'SKU-0121', name: 'Chocolatos Wafer Roll Box', category: 'Snacks', principal: 'PT GarudaFood Putra Putri Jaya', abcXyz: 'BX', qty: 104, sales: 24900000, margin: 18.4, gmroi: 10.6, oos: 2.1, cluster: 'Transit' },
-  { id: 'SKU-0128', name: 'So Klin Lantai Sereh 780ml', category: 'Home Care', principal: 'PT Wings Surya', abcXyz: 'BX', qty: 112, sales: 25600000, margin: 17.6, gmroi: 10.4, oos: 1.7, cluster: 'Residential' },
-  { id: 'SKU-0133', name: 'Indomilk Kental Manis Putih', category: 'Dairy', principal: 'PT Indofood CBP Sukses Makmur', abcXyz: 'BY', qty: 108, sales: 23400000, margin: 16.9, gmroi: 10.2, oos: 1.5, cluster: 'Residential' },
-  { id: 'SKU-0147', name: 'Pigeon Baby Oil 100ml', category: 'Personal Care', principal: 'PT Pigeon Indonesia', abcXyz: 'AZ', qty: 46, sales: 19800000, margin: 29.1, gmroi: 9.7, oos: 2.9, cluster: 'Residential' },
-  { id: 'SKU-0151', name: 'Wipol Karbol Cemara 750ml', category: 'Home Care', principal: 'PT Unilever Indonesia Tbk', abcXyz: 'BZ', qty: 52, sales: 18500000, margin: 27.2, gmroi: 9.9, oos: 2.5, cluster: 'Residential' },
-  { id: 'SKU-0158', name: 'Good Day Cappuccino 250ml', category: 'Beverages', principal: 'PT Santos Jaya Abadi (Kapal Api)', abcXyz: 'BY', qty: 84, sales: 22100000, margin: 21.6, gmroi: 11.2, oos: 1.6, cluster: 'Transit' },
-  { id: 'SKU-0162', name: 'Frisian Flag UHT Full Cream', category: 'Dairy', principal: 'PT Frisian Flag Indonesia', abcXyz: 'AY', qty: 88, sales: 27500000, margin: 22.9, gmroi: 11.8, oos: 1.8, cluster: 'Residential' },
-  { id: 'SKU-0174', name: 'Prima Chips Family Pack 180g', category: 'Snacks', principal: 'PT Mondelez Indonesia', abcXyz: 'CZ', qty: 34, sales: 9400000, margin: 11.8, gmroi: 4.6, oos: 4.5, cluster: 'Urban' },
-  { id: 'SKU-0180', name: 'Teh Gelas Cup 180ml Pack', category: 'Beverages', principal: 'PT Orang Tua Group', abcXyz: 'CX', qty: 42, sales: 10800000, margin: 13.4, gmroi: 5.1, oos: 3.8, cluster: 'Transit' },
-  { id: 'SKU-0186', name: 'Kacang Telur Mede Mini 60g', category: 'Snacks', principal: 'PT GarudaFood Putra Putri Jaya', abcXyz: 'CZ', qty: 31, sales: 8900000, margin: 14.2, gmroi: 4.2, oos: 4.3, cluster: 'Urban' },
-  { id: 'SKU-0191', name: 'Susu Bubuk Plain 200g', category: 'Dairy', principal: 'PT Kalbe Nutritionals', abcXyz: 'CY', qty: 37, sales: 11200000, margin: 12.6, gmroi: 4.8, oos: 3.6, cluster: 'Residential' },
-  { id: 'SKU-0199', name: 'Pembersih Kaca Refill 400ml', category: 'Home Care', principal: 'PT Reckitt Benckiser', abcXyz: 'CZ', qty: 35, sales: 9600000, margin: 10.7, gmroi: 3.9, oos: 4.4, cluster: 'Urban' }
-];
-
-// All 12 Verified Real Promo Events (Sum Sales = Rp 374.786.470 | Sum Profit = Rp 60.910.565)
-const PROMO_EVENTS = [
-  { id: 'PRM-01', month: 'Jul', name: 'Promo JSM Juli W1', mechanism: 'Discount %', discount: 15, subsidy: 10, sales: 22697550, profit: 4915050, category: 'Snacks', cluster: 'All', rec: 'Maintain' },
-  { id: 'PRM-02', month: 'Jul', name: 'Payday Hemat Juli', mechanism: 'Bundling', discount: 20, subsidy: 12, sales: 43580800, profit: 8548020, category: 'Dairy', cluster: 'Residential', rec: 'Scale Up' },
-  { id: 'PRM-03', month: 'Agu', name: 'Semarak Kemerdekaan', mechanism: 'Discount %', discount: 17, subsidy: 15, sales: 33068860, profit: 8476660, category: 'Beverages', cluster: 'All', rec: 'Scale Up' },
-  { id: 'PRM-04', month: 'Agu', name: 'Payday Hemat Agustus', mechanism: 'Tebus Murah', discount: 28, subsidy: 5, sales: 42868800, profit: 509900, category: 'Snacks', cluster: 'Urban', rec: 'Renegotiate Subsidy' },
-  { id: 'PRM-05', month: 'Sep', name: 'Promo JSM September W2', mechanism: 'Discount %', discount: 15, subsidy: 10, sales: 24969175, profit: 5472125, category: 'Home Care', cluster: 'Residential', rec: 'Maintain' },
-  { id: 'PRM-06', month: 'Sep', name: 'Festival Minuman Segar', mechanism: 'B1G1', discount: 35, subsidy: 22, sales: 42943225, profit: 7162855, category: 'Beverages', cluster: 'Transit', rec: 'Scale Up' },
-  { id: 'PRM-07', month: 'Okt', name: 'Promo JSM Oktober W1', mechanism: 'Discount %', discount: 15, subsidy: 10, sales: 24424750, profit: 5280550, category: 'Snacks', cluster: 'All', rec: 'Maintain' },
-  { id: 'PRM-08', month: 'Okt', name: 'Payday Super Sale Okt', mechanism: 'Bundling', discount: 22, subsidy: 15, sales: 41334150, profit: 8822225, category: 'Personal Care', cluster: 'All', rec: 'Scale Up' },
-  { id: 'PRM-09', month: 'Nov', name: 'Promo Gajian 11.11', mechanism: 'Discount %', discount: 30, subsidy: 6, sales: 24170650, profit: -245580, category: 'Beverages', cluster: 'All', rec: 'Stop / Renegotiate (Margin Dilutive)' },
-  { id: 'PRM-10', month: 'Nov', name: 'Promo JSM November W4', mechanism: 'Tebus Murah', discount: 18, subsidy: 12, sales: 22915310, profit: 4862370, category: 'Dairy', cluster: 'Transit', rec: 'Maintain' },
-  { id: 'PRM-11', month: 'Des', name: 'Gebyar Akhir Tahun 12.12', mechanism: 'Bundling', discount: 25, subsidy: 18, sales: 26327250, profit: 5649990, category: 'Home Care', cluster: 'All', rec: 'Scale Up' },
-  { id: 'PRM-12', month: 'Des', name: 'Year End Clearance', mechanism: 'Discount %', discount: 30, subsidy: 10, sales: 25485950, profit: 1456400, category: 'Personal Care', cluster: 'Urban', rec: 'Evaluate' }
-];
-
-// Daily Sales Trend (Jul–Des 2026) comparing Promo Event vs Regular
-const DAILY_TREND_DATA = [
-  { date: '01 Jul', month: 'Jul', regular: 22.8, promo: 24.1 },
-  { date: '08 Jul', month: 'Jul', regular: 23.1, promo: 29.8 },
-  { date: '15 Jul', month: 'Jul', regular: 22.4, promo: 24.0 },
-  { date: '25 Jul', month: 'Jul', regular: 23.5, promo: 36.2 },
-  { date: '02 Agu', month: 'Agu', regular: 22.9, promo: 24.5 },
-  { date: '12 Agu', month: 'Agu', regular: 23.2, promo: 25.1 },
-  { date: '17 Agu', month: 'Agu', regular: 23.8, promo: 35.4 },
-  { date: '26 Agu', month: 'Agu', regular: 23.0, promo: 37.1 },
-  { date: '04 Sep', month: 'Sep', regular: 22.6, promo: 24.2 },
-  { date: '12 Sep', month: 'Sep', regular: 23.1, promo: 31.2 },
-  { date: '22 Sep', month: 'Sep', regular: 22.9, promo: 24.8 },
-  { date: '30 Sep', month: 'Sep', regular: 23.4, promo: 25.6 },
-  { date: '05 Okt', month: 'Okt', regular: 23.0, promo: 30.8 },
-  { date: '15 Okt', month: 'Okt', regular: 22.7, promo: 24.3 },
-  { date: '25 Okt', month: 'Okt', regular: 23.6, promo: 38.4 },
-  { date: '31 Okt', month: 'Okt', regular: 23.2, promo: 26.0 },
-  { date: '05 Nov', month: 'Nov', regular: 22.5, promo: 23.9 },
-  { date: '11 Nov', month: 'Nov', regular: 23.1, promo: 39.6 },
-  { date: '22 Nov', month: 'Nov', regular: 22.8, promo: 30.2 },
-  { date: '30 Nov', month: 'Nov', regular: 23.3, promo: 24.9 },
-  { date: '05 Des', month: 'Des', regular: 23.0, promo: 25.2 },
-  { date: '12 Des', month: 'Des', regular: 23.9, promo: 41.2 },
-  { date: '22 Des', month: 'Des', regular: 23.4, promo: 32.1 },
-  { date: '30 Des', month: 'Des', regular: 23.7, promo: 28.5 }
-];
-
-// Tab 3: Category Standardization & Revenue Share
-const CATEGORY_GOV_DATA = [
-  { name: 'Beverages', salesJt: 1167.3, rawVariants: 4, skuCount: 38, color: '#005BAA' },
-  { name: 'Personal Care', salesJt: 975.6, rawVariants: 3, skuCount: 34, color: '#7C3AED' },
-  { name: 'Home Care', salesJt: 875.5, rawVariants: 3, skuCount: 31, color: '#10B981' },
-  { name: 'Snacks', salesJt: 731.7, rawVariants: 4, skuCount: 35, color: '#F97316' },
-  { name: 'Dairy', salesJt: 605.4, rawVariants: 3, skuCount: 27, color: '#F59E0B' }
-];
-
-// Tab 3: Store Cluster Distribution
-const CLUSTER_DIST_DATA = [
-  { name: 'Residential (4 Toko)', salesJt: 1750.9, marginJt: 416.0, stores: 4 },
-  { name: 'Transit (3 Toko)', salesJt: 1324.1, marginJt: 314.5, stores: 3 },
-  { name: 'Urban (3 Toko)', salesJt: 1280.5, marginJt: 304.2, stores: 3 }
-];
-
-// Tab 3: Data Quality Audit Log
-const AUDIT_LOGS = [
-  {
-    id: 'AUD-001',
-    severity: 'High',
-    type: 'Orphan Master SKU',
-    object: 'SKU-9999',
-    rowsAffected: 1128,
-    issue: 'Transaksi ditemukan di transaksi_harian.csv tanpa referensi di master_produk.csv.',
-    action: 'Dikarantina ke quarantine_table & dikeluarkan dari 03_Fact_Sales_Clean.'
-  },
-  {
-    id: 'AUD-002',
-    severity: 'High',
-    type: 'ANOMALY: Price < HPP',
-    object: 'SKU-0017, SKU-0027, SKU-0130',
-    rowsAffected: 115,
-    issue: 'Harga jual tercatat lebih rendah dari HPP di luar event promo bersubsidi.',
-    action: 'Flagged untuk audit margin & rekonsiliasi klaim subsidi principal.'
-  },
-  {
-    id: 'AUD-003',
-    severity: 'Medium',
-    type: 'Whitespace & Casing Duplicate',
-    object: 'BEVERAGES, beverages, "  Beverages "',
-    rowsAffected: 43767,
-    issue: 'Ketidakkonsistenan penulisan nama kategori pada master & log harian.',
-    action: 'Dinormalisasi menggunakan Power Query / ETL TRIM() + Proper Case.'
-  }
-];
-
-// Tab 3: Master Supplier & Principal Directory (15 Principals)
-const MASTER_PRINCIPALS = [
-  { code: 'PR-001', name: 'PT Sinar Sosro', distributor: 'PT Sinar Sosro Distribusi', category: 'Beverages', leadTime: 3, moq: 40, rebatePct: 4.5, sales: 518270680 },
-  { code: 'PR-002', name: 'PT Tirta Investama (Danone)', distributor: 'PT Tirta Prima Distribusi', category: 'Beverages', leadTime: 2, moq: 60, rebatePct: 3.8, sales: 363618975 },
-  { code: 'PR-003', name: 'PT Santos Jaya Abadi (Kapal Api)', distributor: 'PT Fastrata Buana', category: 'Beverages', leadTime: 4, moq: 35, rebatePct: 4.2, sales: 382365100 },
-  { code: 'PR-004', name: 'PT GarudaFood Putra Putri Jaya', distributor: 'PT Sinar Niaga Sejahtera', category: 'Snacks', leadTime: 4, moq: 30, rebatePct: 4.0, sales: 358157650 },
-  { code: 'PR-005', name: 'PT Mondelez Indonesia', distributor: 'PT Mondelez Trading', category: 'Snacks', leadTime: 5, moq: 25, rebatePct: 3.5, sales: 285998560 },
-  { code: 'PR-006', name: 'PT Unilever Indonesia Tbk', distributor: 'PT Anugerah Argon Medica', category: 'Personal Care', leadTime: 3, moq: 50, rebatePct: 5.0, sales: 412540000 },
-  { code: 'PR-007', name: 'PT Indofood CBP Sukses Makmur', distributor: 'PT Indomarco Adi Prima', category: 'Dairy', leadTime: 3, moq: 45, rebatePct: 3.6, sales: 298420000 },
-  { code: 'PR-008', name: 'PT Mayora Indah Tbk', distributor: 'PT Inbisco Niagatama', category: 'Beverages', leadTime: 3, moq: 40, rebatePct: 3.9, sales: 276880000 },
-  { code: 'PR-009', name: 'PT Wings Surya', distributor: 'PT Sayap Mas Utama', category: 'Home Care', leadTime: 3, moq: 50, rebatePct: 4.4, sales: 264150000 },
-  { code: 'PR-010', name: 'PT Nestle Indonesia', distributor: 'PT Duta Lestari Sentratama', category: 'Dairy', leadTime: 5, moq: 30, rebatePct: 4.1, sales: 245320000 },
-  { code: 'PR-011', name: 'PT Kao Indonesia', distributor: 'PT Kao Distribusi Utama', category: 'Personal Care', leadTime: 4, moq: 28, rebatePct: 3.7, sales: 218640000 },
-  { code: 'PR-012', name: 'PT Paragon Technology', distributor: 'PT Paragon Distribusi', category: 'Personal Care', leadTime: 5, moq: 20, rebatePct: 4.8, sales: 198720000 },
-  { code: 'PR-013', name: 'PT Ultrajaya Milk Industry', distributor: 'PT Sabana Distribusi', category: 'Dairy', leadTime: 3, moq: 40, rebatePct: 3.2, sales: 189450000 },
-  { code: 'PR-014', name: 'PT Reckitt Benckiser', distributor: 'PT Reckitt Trading ID', category: 'Home Care', leadTime: 4, moq: 25, rebatePct: 4.0, sales: 174310000 },
-  { code: 'PR-015', name: 'PT Frisian Flag Indonesia', distributor: 'PT Frisian Distribusi', category: 'Dairy', leadTime: 4, moq: 35, rebatePct: 3.4, sales: 168707005 }
-];
-
-// ============================================================================
-// 2. INDONESIAN FORMATTING HELPERS
-// ============================================================================
-
-const fmtNum = (val) => new Intl.NumberFormat('id-ID').format(Math.round(val || 0));
-
-const fmtRpShort = (val) => {
-  const abs = Math.abs(val);
-  const sign = val < 0 ? '-' : '';
-  if (abs >= 1_000_000_000) return `${sign}Rp ${(abs / 1_000_000_000).toFixed(2).replace('.', ',')} M`;
-  if (abs >= 1_000_000) return `${sign}Rp ${(abs / 1_000_000).toFixed(1).replace('.', ',')} Jt`;
-  if (abs >= 1_000) return `${sign}Rp ${(abs / 1_000).toFixed(0)} rb`;
-  return `${sign}Rp ${fmtNum(abs)}`;
-};
-
-const fmtRpFull = (val) => {
-  const sign = val < 0 ? '-' : '';
-  return `${sign}Rp ${fmtNum(Math.abs(val))}`;
-};
-
-const getAbcBadgeStyle = (code) => {
-  if (code === 'AX' || code === 'AY') return { label: 'Core Hero - Maintain', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-  if (code === 'BX' || code === 'BY') return { label: 'Growth - Optimize Stock', cls: 'bg-blue-50 text-[#005BAA] border-blue-200' };
-  if (code === 'AZ' || code === 'BZ') return { label: 'Monitor Safety Stock', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
-  return { label: 'Evaluate / Rationalize', cls: 'bg-rose-50 text-[#ED1C24] border-rose-200' };
+const MONTH_LABELS = {
+  '07': { id: 'Jul', label: 'Juli 2026' },
+  '08': { id: 'Agu', label: 'Agustus 2026' },
+  '09': { id: 'Sep', label: 'September 2026' },
+  '10': { id: 'Okt', label: 'Oktober 2026' },
+  '11': { id: 'Nov', label: 'November 2026' },
+  '12': { id: 'Des', label: 'Desember 2026' }
 };
 
 const ABC_XYZ_OPTIONS = ['All', 'AX', 'AY', 'AZ', 'BX', 'BY', 'BZ', 'CX', 'CY', 'CZ'];
@@ -295,6 +75,42 @@ const RECOMMENDATION_OPTIONS = [
 ];
 const ROW_LIMIT_OPTIONS = ['Semua', '25', '50'];
 
+// ============================================================================
+// 2. HELPER FORMAT INDONESIA & BADGE
+// ============================================================================
+
+const fmtNum = (val) => new Intl.NumberFormat('id-ID').format(Math.round(val || 0));
+
+const fmtRpShort = (val) => {
+  const abs = Math.abs(val || 0);
+  const sign = (val || 0) < 0 ? '-' : '';
+  if (abs >= 1_000_000_000) return `${sign}Rp ${(abs / 1_000_000_000).toFixed(2).replace('.', ',')} M`;
+  if (abs >= 1_000_000) return `${sign}Rp ${(abs / 1_000_000).toFixed(1).replace('.', ',')} Jt`;
+  if (abs >= 1_000) return `${sign}Rp ${(abs / 1_000).toFixed(0)} rb`;
+  return `${sign}Rp ${fmtNum(abs)}`;
+};
+
+const fmtRpFull = (val) => {
+  const sign = (val || 0) < 0 ? '-' : '';
+  return `${sign}Rp ${fmtNum(Math.abs(val || 0))}`;
+};
+
+const cleanCategory = (raw) => {
+  const s = String(raw || '').trim().toLowerCase();
+  if (!s) return 'Lainnya';
+  return s
+    .split(/\s+/)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+};
+
+const getAbcBadgeStyle = (code) => {
+  if (code === 'AX' || code === 'AY') return { label: 'Core Hero - Maintain', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+  if (code === 'BX' || code === 'BY') return { label: 'Growth - Optimize Stock', cls: 'bg-blue-50 text-[#005BAA] border-blue-200' };
+  if (code === 'AZ' || code === 'BZ') return { label: 'Monitor Safety Stock', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+  return { label: 'Evaluate / Rationalize', cls: 'bg-rose-50 text-[#ED1C24] border-rose-200' };
+};
+
 const getPromoRecStyle = (rec) => {
   if (rec === 'Scale Up') return 'bg-emerald-600 text-white';
   if (rec === 'Maintain') return 'bg-[#005BAA] text-white';
@@ -302,7 +118,61 @@ const getPromoRecStyle = (rec) => {
   if (rec === 'Renegotiate Subsidy') return 'bg-orange-500 text-white';
   return 'bg-[#ED1C24] text-white';
 };
-// 3. CUSTOM TOOLTIPS
+
+// Lightweight built-in CSV parser (no external papaparse dependency needed)
+const parseCsvText = (text) => {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim() !== '');
+  if (!lines.length) return [];
+
+  const splitLine = (line) => {
+    const result = [];
+    let cur = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === ',' && !inQuotes) {
+        result.push(cur);
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    result.push(cur);
+    return result;
+  };
+
+  const headers = splitLine(lines[0]).map((h) => h.trim());
+  const rows = [];
+
+  for (let i = 1; i < lines.length; i++) {
+    const values = splitLine(lines[i]);
+    const obj = {};
+    for (let j = 0; j < headers.length; j++) {
+      const raw = (values[j] ?? '').trim();
+      const num = raw !== '' && !Number.isNaN(Number(raw)) ? Number(raw) : raw;
+      obj[headers[j]] = raw === '' ? null : num;
+    }
+    rows.push(obj);
+  }
+  return rows;
+};
+
+const loadCsv = async (url) => {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
+  const text = await res.text();
+  return parseCsvText(text);
+};
+
+// ============================================================================
+// 3. CUSTOM TOOLTIP
 // ============================================================================
 
 const ScatterTooltip = ({ active, payload }) => {
@@ -312,11 +182,11 @@ const ScatterTooltip = ({ active, payload }) => {
     <div className="bg-white border border-slate-200 rounded-lg shadow-lg p-3 text-xs space-y-1">
       <p className="font-bold text-[#003A70]">{d.name}</p>
       <p className="text-slate-500">
-        {d.id} • <span className="font-semibold" style={{ color: CATEGORY_COLORS[d.category] }}>{d.category}</span>
+        {d.id} • <span className="font-semibold" style={{ color: CATEGORY_COLORS[d.category] || '#005BAA' }}>{d.category}</span>
       </p>
       <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 pt-1 border-t border-slate-100 tabular-nums">
         <span className="text-slate-500">Qty Terjual</span>
-        <span className="font-semibold text-right text-slate-800">{d.qty} pcs</span>
+        <span className="font-semibold text-right text-slate-800">{fmtNum(d.qty)} pcs</span>
         <span className="text-slate-500">Gross Margin</span>
         <span className="font-semibold text-right text-emerald-700">{d.margin.toFixed(1).replace('.', ',')}%</span>
         <span className="text-slate-500">GMROI</span>
@@ -329,13 +199,27 @@ const ScatterTooltip = ({ active, payload }) => {
 };
 
 // ============================================================================
-// 4. MAIN APPLICATION COMPONENT
+// 4. MAIN APPLICATION COMPONENT (LIVE CSV LOADER)
 // ============================================================================
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('product'); // 'product' | 'promo' | 'governance'
+  const [activeTab, setActiveTab] = useState('product');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  // Global Filters (Always accessible inside sticky top-0 z-40 bar)
+  // Raw loaded data from public/data/*.csv
+  const [rawData, setRawData] = useState({
+    facts: [],
+    rawRowsCount: 0,
+    orphanRowsCount: 0,
+    priceBelowHppCount: 0,
+    priceBelowHppSkus: [],
+    masterSkuCount: 0,
+    masterPrincipals: [],
+    categoryVariants: {}
+  });
+
+  // Global Filters
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedCluster, setSelectedCluster] = useState('All');
   const [selectedPeriod, setSelectedPeriod] = useState('All');
@@ -349,6 +233,163 @@ export default function App() {
   const [skuRowLimit, setSkuRowLimit] = useState('Semua');
   const [principalSearch, setPrincipalSearch] = useState('');
   const [principalSort, setPrincipalSort] = useState({ key: 'sales', dir: 'desc' });
+
+  // Fetch & ETL all 4 CSV files on mount
+  useEffect(() => {
+    let mounted = true;
+    async function fetchAll() {
+      try {
+        setLoading(true);
+        setError('');
+
+        const [trx, prod, promo, supp] = await Promise.all([
+          loadCsv('/data/transaksi_harian.csv'),
+          loadCsv('/data/master_produk.csv'),
+          loadCsv('/data/kalender_promo.csv'),
+          loadCsv('/data/master_supplier_principal.csv')
+        ]);
+
+        if (!mounted) return;
+
+        // Build lookup maps
+        const suppMap = {};
+        supp.forEach((s) => {
+          if (s.supplier_id) suppMap[s.supplier_id] = s;
+        });
+
+        const promoMap = {};
+        promo.forEach((p) => {
+          if (p.promo_id) promoMap[p.promo_id] = p;
+        });
+
+        const prodMap = {};
+        const catVariants = {};
+        const priceAnomalySkus = new Set();
+
+        prod.forEach((p) => {
+          if (!p.sku_id) return;
+          const rawCat = String(p.kategori || '');
+          const cleanCat = cleanCategory(rawCat);
+          if (!catVariants[cleanCat]) catVariants[cleanCat] = new Set();
+          catVariants[cleanCat].add(rawCat);
+
+          const hpp = Number(p.hpp_satuan) || 0;
+          const price = Number(p.harga_jual_normal) || 0;
+          if (price < hpp && hpp > 0) priceAnomalySkus.add(p.sku_id);
+
+          prodMap[p.sku_id] = {
+            ...p,
+            kategori_clean: cleanCat,
+            hpp_satuan: hpp,
+            harga_jual_normal: price
+          };
+        });
+
+        // Clean & enrich transactions (mirrors 03_Fact_Sales_Clean ETL)
+        let orphanRows = 0;
+        let priceBelowHppRows = 0;
+        const facts = [];
+
+        trx.forEach((r) => {
+          const p = prodMap[r.sku_id];
+          if (!p) {
+            orphanRows += 1;
+            return;
+          }
+          if (priceAnomalySkus.has(r.sku_id)) {
+            priceBelowHppRows += 1;
+            return;
+          }
+
+          const pr = r.promo_id ? promoMap[r.promo_id] : null;
+          const sup = suppMap[p.supplier_id] || null;
+          const qty = Number(r.qty_terjual) || 0;
+          const stok = Number(r.stok_akhir_hari) || 0;
+          const diskonPct = pr ? Number(pr.diskon_pct) || 0 : 0;
+          const subsidiPct = pr ? Number(pr.subsidi_principal_pct) || 0 : 0;
+
+          const grossSales = qty * p.harga_jual_normal;
+          const diskonRp = grossSales * (diskonPct / 100);
+          const netSales = grossSales - diskonRp;
+          const cogs = qty * p.hpp_satuan;
+          const subsidiRp = grossSales * (subsidiPct / 100);
+          const profit = netSales - cogs + subsidiRp;
+
+          const tgl = String(r.tanggal || '');
+          const mm = tgl.slice(5, 7);
+          const mInfo = MONTH_LABELS[mm] || { id: mm, label: tgl.slice(0, 7) };
+
+          facts.push({
+            tanggal: tgl,
+            monthId: mInfo.id,
+            cluster: r.klaster_toko || 'Unknown',
+            store: r.kode_toko || '',
+            skuId: r.sku_id,
+            skuName: p.nama_produk || r.sku_id,
+            category: p.kategori_clean,
+            principal: sup?.nama_principal || p.supplier_id || 'Unknown',
+            supplierId: p.supplier_id || '',
+            promoId: pr ? pr.promo_id : null,
+            promoName: pr ? pr.nama_promo : 'Regular (Non-Promo)',
+            mechanism: pr ? pr.mekanisme : 'Regular',
+            diskonPct,
+            subsidiPct,
+            qty,
+            stok,
+            hpp: p.hpp_satuan,
+            netSales,
+            cogs,
+            profit,
+            isPromo: Boolean(pr),
+            isOos: stok === 0
+          });
+        });
+
+        const variantCounts = {};
+        Object.keys(catVariants).forEach((k) => {
+          variantCounts[k] = catVariants[k].size;
+        });
+
+        setRawData({
+          facts,
+          rawRowsCount: trx.length,
+          orphanRowsCount: orphanRows,
+          priceBelowHppCount: priceBelowHppRows,
+          priceBelowHppSkus: Array.from(priceAnomalySkus),
+          masterSkuCount: prod.length,
+          masterPrincipals: supp,
+          categoryVariants: variantCounts
+        });
+      } catch (err) {
+        if (mounted) {
+          setError(
+            'Gagal memuat file CSV dari /data/*.csv. Pastikan 4 file CSV (transaksi_harian.csv, kalender_promo.csv, master_produk.csv, master_supplier_principal.csv) sudah ada di folder public/data/.'
+          );
+        }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+    fetchAll();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const categories = useMemo(() => {
+    const set = new Set(rawData.facts.map((f) => f.category));
+    return ['All', ...Array.from(set).sort()];
+  }, [rawData.facts]);
+
+  const clusters = useMemo(() => {
+    const set = new Set(rawData.facts.map((f) => f.cluster));
+    return ['All', ...Array.from(set).sort()];
+  }, [rawData.facts]);
+
+  const mechanisms = useMemo(() => {
+    const set = new Set(rawData.facts.filter((f) => f.isPromo).map((f) => f.mechanism));
+    return ['All', ...Array.from(set).sort()];
+  }, [rawData.facts]);
 
   const hasActiveFilter =
     selectedCategory !== 'All' ||
@@ -368,41 +409,112 @@ export default function App() {
     setPrincipalSearch('');
   };
 
-  // --- Dynamic Tab 1 KPIs ---
+  // Apply Global Filters to live 43,767+ fact rows
+  const filteredFacts = useMemo(() => {
+    return rawData.facts.filter((f) => {
+      if (selectedCategory !== 'All' && f.category !== selectedCategory) return false;
+      if (selectedCluster !== 'All' && f.cluster !== selectedCluster) return false;
+      if (selectedPeriod !== 'All' && f.monthId !== selectedPeriod) return false;
+      return true;
+    });
+  }, [rawData.facts, selectedCategory, selectedCluster, selectedPeriod]);
+
+  // Tab 1 KPIs calculated live
   const t1Kpi = useMemo(() => {
-    const clShare = CLUSTER_SHARES[selectedCluster];
-    const pShare = PERIOD_SHARES[selectedPeriod];
-    const catShare = CATEGORY_SHARES[selectedCategory];
+    let sales = 0;
+    let profit = 0;
+    let oosEvents = 0;
+    const invByDay = {};
 
-    const sales = BASE_KPI.sales * clShare * pShare * catShare.sales;
-    const profit = BASE_KPI.profit * clShare * pShare * catShare.profit;
-    const oosEvents = BASE_KPI.oosEvents * clShare * pShare * catShare.oos;
-    const rows = BASE_KPI.totalRows * clShare * pShare * catShare.sales;
+    filteredFacts.forEach((f) => {
+      sales += f.netSales;
+      profit += f.profit;
+      if (f.isOos) oosEvents += 1;
+      invByDay[f.tanggal] = (invByDay[f.tanggal] || 0) + f.stok * f.hpp;
+    });
 
+    const days = Object.values(invByDay);
+    const avgDailyInv = days.length ? days.reduce((s, v) => s + v, 0) / days.length : 0;
     const marginPct = sales > 0 ? (profit / sales) * 100 : 0;
-    const oosRate = rows > 0 ? (oosEvents / rows) * 100 : 0;
-    const gmroi = BASE_KPI.gmroi * (marginPct / BASE_KPI.marginPct);
+    const oosRate = filteredFacts.length > 0 ? (oosEvents / filteredFacts.length) * 100 : 0;
+    const gmroi = avgDailyInv > 0 ? (profit * 2) / avgDailyInv : 0;
 
     return {
-      sales: Math.round(sales),
-      profit: Math.round(profit),
+      sales,
+      profit,
       marginPct,
       gmroi,
-      oosEvents: Math.round(oosEvents),
-      totalRows: Math.round(rows),
+      oosEvents,
+      totalRows: filteredFacts.length,
       oosRate
     };
-  }, [selectedCategory, selectedCluster, selectedPeriod]);
+  }, [filteredFacts]);
 
-  // Filtered & Sorted SKUs
+  // Live SKU Aggregation (ALL Active SKUs with ABC-XYZ Classification)
+  const skuList = useMemo(() => {
+    const map = {};
+    const dailyBySku = {};
+
+    filteredFacts.forEach((f) => {
+      if (!map[f.skuId]) {
+        map[f.skuId] = {
+          id: f.skuId,
+          name: f.skuName,
+          category: f.category,
+          principal: f.principal,
+          qty: 0,
+          sales: 0,
+          profit: 0,
+          oosDays: 0,
+          rows: 0,
+          invSum: 0,
+          hpp: f.hpp
+        };
+      }
+      const s = map[f.skuId];
+      s.qty += f.qty;
+      s.sales += f.netSales;
+      s.profit += f.profit;
+      if (f.isOos) s.oosDays += 1;
+      s.rows += 1;
+      s.invSum += f.stok;
+
+      if (!dailyBySku[f.skuId]) dailyBySku[f.skuId] = {};
+      dailyBySku[f.skuId][f.tanggal] = (dailyBySku[f.skuId][f.tanggal] || 0) + f.qty;
+    });
+
+    const arr = Object.values(map).map((s) => {
+      const avgInvVal = s.rows > 0 ? (s.invSum / s.rows) * s.hpp : 0;
+      const gmroi = avgInvVal > 0 ? (s.profit * 2) / avgInvVal : 0;
+      const margin = s.sales > 0 ? (s.profit / s.sales) * 100 : 0;
+      const oos = s.rows > 0 ? (s.oosDays / s.rows) * 100 : 0;
+
+      const vals = Object.values(dailyBySku[s.id] || {});
+      const mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+      const variance = vals.length ? vals.reduce((a, b) => a + (b - mean) ** 2, 0) / vals.length : 0;
+      const cv = mean > 0 ? Math.sqrt(variance) / mean : 99;
+      const xyz = cv <= 0.5 ? 'X' : cv <= 0.9 ? 'Y' : 'Z';
+
+      return { ...s, gmroi, margin, oos, xyz };
+    });
+
+    arr.sort((a, b) => b.sales - a.sales);
+    const totalSales = arr.reduce((sum, x) => sum + x.sales, 0) || 1;
+    let cum = 0;
+    return arr.map((s) => {
+      cum += s.sales;
+      const pct = (cum / totalSales) * 100;
+      const abc = pct <= 70 ? 'A' : pct <= 90 ? 'B' : 'C';
+      return { ...s, abcXyz: `${abc}${s.xyz}` };
+    });
+  }, [filteredFacts]);
+
   const filteredSkus = useMemo(() => {
-    return SKU_DATA.filter((s) => {
-      const catOk = selectedCategory === 'All' || s.category === selectedCategory;
-      const clOk = selectedCluster === 'All' || s.cluster === 'All' || s.cluster === selectedCluster;
+    const q = skuSearch.trim().toLowerCase();
+    return skuList.filter((s) => {
       const abcOk = skuAbcFilter === 'All' || s.abcXyz === skuAbcFilter;
       const recLabel = getAbcBadgeStyle(s.abcXyz).label;
       const recOk = skuRecFilter === 'All' || recLabel === skuRecFilter;
-      const q = skuSearch.trim().toLowerCase();
       const qOk =
         !q ||
         s.id.toLowerCase().includes(q) ||
@@ -411,9 +523,9 @@ export default function App() {
         s.principal.toLowerCase().includes(q) ||
         s.abcXyz.toLowerCase().includes(q) ||
         recLabel.toLowerCase().includes(q);
-      return catOk && clOk && abcOk && recOk && qOk;
+      return abcOk && recOk && qOk;
     });
-  }, [selectedCategory, selectedCluster, skuAbcFilter, skuRecFilter, skuSearch]);
+  }, [skuList, skuAbcFilter, skuRecFilter, skuSearch]);
 
   const sortedSkus = useMemo(() => {
     const list = [...filteredSkus];
@@ -433,74 +545,180 @@ export default function App() {
   }, [sortedSkus, skuRowLimit]);
 
   const avgQty = useMemo(() => {
-    if (!filteredSkus.length) return 80;
+    if (!filteredSkus.length) return 0;
     return Math.round(filteredSkus.reduce((s, x) => s + x.qty, 0) / filteredSkus.length);
   }, [filteredSkus]);
 
   const avgMargin = useMemo(() => {
-    if (!filteredSkus.length) return 22.5;
+    if (!filteredSkus.length) return 0;
     return Number((filteredSkus.reduce((s, x) => s + x.margin, 0) / filteredSkus.length).toFixed(1));
   }, [filteredSkus]);
 
-  const filteredTopPrincipals = useMemo(() => {
-    if (selectedCategory === 'All') return TOP_PRINCIPALS;
-    const matched = TOP_PRINCIPALS.filter((p) => p.category === selectedCategory);
-    return matched.length ? matched : TOP_PRINCIPALS;
-  }, [selectedCategory]);
-
-  // --- Dynamic Tab 2 Promo Data ---
-  const filteredPromos = useMemo(() => {
-    return PROMO_EVENTS.filter((e) => {
-      const catOk = selectedCategory === 'All' || e.category === selectedCategory;
-      const clOk = selectedCluster === 'All' || e.cluster === 'All' || e.cluster === selectedCluster;
-      const pOk = selectedPeriod === 'All' || e.month === selectedPeriod;
-      const mOk = selectedMechanism === 'All' || e.mechanism === selectedMechanism;
-      return catOk && clOk && pOk && mOk;
+  // Top 5 Principals Ranking
+  const topPrincipals = useMemo(() => {
+    const map = {};
+    filteredFacts.forEach((f) => {
+      if (!map[f.principal]) map[f.principal] = { name: f.principal, profit: 0, sales: 0 };
+      map[f.principal].profit += f.profit;
+      map[f.principal].sales += f.netSales;
     });
-  }, [selectedCategory, selectedCluster, selectedPeriod, selectedMechanism]);
+    return Object.values(map)
+      .sort((a, b) => b.profit - a.profit)
+      .slice(0, 5);
+  }, [filteredFacts]);
 
-  const filteredDailyTrend = useMemo(() => {
-    if (selectedPeriod === 'All') return DAILY_TREND_DATA;
-    return DAILY_TREND_DATA.filter((d) => d.month === selectedPeriod);
-  }, [selectedPeriod]);
+  // Tab 2: Live Promo Events & Daily Trend
+  const promoEvents = useMemo(() => {
+    const map = {};
+    filteredFacts.forEach((f) => {
+      if (!f.isPromo) return;
+      if (selectedMechanism !== 'All' && f.mechanism !== selectedMechanism) return;
+      if (!map[f.promoId]) {
+        map[f.promoId] = {
+          id: f.promoId,
+          name: f.promoName,
+          month: f.monthId,
+          mechanism: f.mechanism,
+          discount: f.diskonPct,
+          subsidy: f.subsidiPct,
+          sales: 0,
+          profit: 0
+        };
+      }
+      map[f.promoId].sales += f.netSales;
+      map[f.promoId].profit += f.profit;
+    });
+    return Object.values(map)
+      .map((e) => {
+        let rec = 'Maintain';
+        if (e.profit < 0) rec = 'Stop / Renegotiate (Margin Dilutive)';
+        else if (e.profit < 1_000_000) rec = 'Renegotiate Subsidy';
+        else if (e.profit >= 5_500_000) rec = 'Scale Up';
+        else if (e.discount >= 28) rec = 'Evaluate';
+        return { ...e, rec };
+      })
+      .sort((a, b) => a.id.localeCompare(b.id));
+  }, [filteredFacts, selectedMechanism]);
 
   const promoKpi = useMemo(() => {
-    const sales = filteredPromos.reduce((s, e) => s + e.sales, 0);
-    const profit = filteredPromos.reduce((s, e) => s + e.profit, 0);
-    const profitableCount = filteredPromos.filter((e) => e.profit >= 0).length;
-    const dilutiveCount = filteredPromos.filter((e) => e.profit < 0).length;
-    const isFull =
-      selectedCategory === 'All' &&
-      selectedCluster === 'All' &&
-      selectedPeriod === 'All' &&
-      selectedMechanism === 'All';
-    const uplift = isFull ? 15.0 : sales > 0 ? 11.4 + (profit / Math.max(sales, 1)) * 18 : 0;
-    return { sales, profit, uplift, profitableCount, dilutiveCount, total: filteredPromos.length };
-  }, [filteredPromos, selectedCategory, selectedCluster, selectedPeriod, selectedMechanism]);
+    const sales = promoEvents.reduce((s, e) => s + e.sales, 0);
+    const profit = promoEvents.reduce((s, e) => s + e.profit, 0);
+    const profitableCount = promoEvents.filter((e) => e.profit >= 0).length;
+    const dilutiveCount = promoEvents.filter((e) => e.profit < 0).length;
+
+    const byDay = {};
+    filteredFacts.forEach((f) => {
+      if (!byDay[f.tanggal]) byDay[f.tanggal] = { total: 0, hasPromo: false };
+      byDay[f.tanggal].total += f.netSales;
+      if (f.isPromo) byDay[f.tanggal].hasPromo = true;
+    });
+    const regDays = Object.values(byDay).filter((d) => !d.hasPromo);
+    const proDays = Object.values(byDay).filter((d) => d.hasPromo);
+    const regAvg = regDays.length ? regDays.reduce((s, d) => s + d.total, 0) / regDays.length : 0;
+    const proAvg = proDays.length ? proDays.reduce((s, d) => s + d.total, 0) / proDays.length : 0;
+    const uplift = regAvg > 0 ? ((proAvg - regAvg) / regAvg) * 100 : 0;
+
+    return { sales, profit, uplift, regAvg, proAvg, profitableCount, dilutiveCount, total: promoEvents.length };
+  }, [promoEvents, filteredFacts]);
+
+  const dailyTrendData = useMemo(() => {
+    const byDay = {};
+    filteredFacts.forEach((f) => {
+      if (!byDay[f.tanggal]) byDay[f.tanggal] = { date: f.tanggal.slice(5), regular: 0, promo: 0 };
+      if (f.isPromo) byDay[f.tanggal].promo += f.netSales;
+      else byDay[f.tanggal].regular += f.netSales;
+    });
+    return Object.entries(byDay)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([, v]) => ({
+        date: v.date,
+        regular: Number((v.regular / 1_000_000).toFixed(2)),
+        promo: Number((v.promo / 1_000_000).toFixed(2))
+      }));
+  }, [filteredFacts]);
 
   const promoChartData = useMemo(() => {
-    return filteredPromos.map((e) => ({
-      shortName: `${e.id} ${e.name.replace('Promo ', '').replace('Payday ', 'PD ').slice(0, 12)}`,
+    return promoEvents.map((e) => ({
+      shortName: `${e.id} ${e.name.replace('Promo ', '').slice(0, 10)}`,
       fullName: `${e.id} - ${e.name}`,
       salesJt: Number((e.sales / 1_000_000).toFixed(2)),
       profitJt: Number((e.profit / 1_000_000).toFixed(2)),
       rawProfit: e.profit
     }));
-  }, [filteredPromos]);
+  }, [promoEvents]);
 
-  // --- Dynamic Tab 3 Master Principal Directory ---
-  const filteredMasterPrincipals = useMemo(() => {
-    const q = principalSearch.trim().toLowerCase();
-    const list = MASTER_PRINCIPALS.filter((p) => {
-      const catOk = selectedCategory === 'All' || p.category === selectedCategory;
-      const qOk =
-        !q ||
-        p.code.toLowerCase().includes(q) ||
-        p.name.toLowerCase().includes(q) ||
-        p.distributor.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q);
-      return catOk && qOk;
+  // Tab 3: Governance & Master Data
+  const categoryGovData = useMemo(() => {
+    const map = {};
+    filteredFacts.forEach((f) => {
+      if (!map[f.category]) {
+        map[f.category] = {
+          name: f.category,
+          sales: 0,
+          skus: new Set(),
+          rawVariants: rawData.categoryVariants[f.category] || 1,
+          color: CATEGORY_COLORS[f.category] || '#005BAA'
+        };
+      }
+      map[f.category].sales += f.netSales;
+      map[f.category].skus.add(f.skuId);
     });
+    return Object.values(map)
+      .map((c) => ({
+        name: c.name,
+        salesJt: Number((c.sales / 1_000_000).toFixed(1)),
+        skuCount: c.skus.size,
+        rawVariants: c.rawVariants,
+        color: c.color
+      }))
+      .sort((a, b) => b.salesJt - a.salesJt);
+  }, [filteredFacts, rawData.categoryVariants]);
+
+  const clusterDistData = useMemo(() => {
+    const map = {};
+    filteredFacts.forEach((f) => {
+      if (!map[f.cluster]) map[f.cluster] = { name: f.cluster, sales: 0, profit: 0, stores: new Set() };
+      map[f.cluster].sales += f.netSales;
+      map[f.cluster].profit += f.profit;
+      map[f.cluster].stores.add(f.store);
+    });
+    return Object.values(map)
+      .map((c) => ({
+        name: `${c.name} (${c.stores.size} Toko)`,
+        salesJt: Number((c.sales / 1_000_000).toFixed(1)),
+        marginJt: Number((c.profit / 1_000_000).toFixed(1))
+      }))
+      .sort((a, b) => b.salesJt - a.salesJt);
+  }, [filteredFacts]);
+
+  const masterPrincipalTable = useMemo(() => {
+    const salesMap = {};
+    const catMap = {};
+    rawData.facts.forEach((f) => {
+      salesMap[f.supplierId] = (salesMap[f.supplierId] || 0) + f.netSales;
+      if (!catMap[f.supplierId]) catMap[f.supplierId] = f.category;
+    });
+    const q = principalSearch.trim().toLowerCase();
+    const list = rawData.masterPrincipals
+      .map((p) => ({
+        code: p.supplier_id,
+        name: p.nama_principal,
+        distributor: p.nama_distributor,
+        category: catMap[p.supplier_id] || 'Umum',
+        leadTime: Number(p.lead_time_hari) || 0,
+        moq: Number(p.moq_karton) || 0,
+        rebatePct: Number(p.trading_term_rebate_pct) || 0,
+        sales: salesMap[p.supplier_id] || 0
+      }))
+      .filter((p) => {
+        const catOk = selectedCategory === 'All' || p.category === selectedCategory;
+        const qOk =
+          !q ||
+          p.code.toLowerCase().includes(q) ||
+          p.name.toLowerCase().includes(q) ||
+          p.distributor.toLowerCase().includes(q);
+        return catOk && qOk;
+      });
     list.sort((a, b) => {
       const av = a[principalSort.key];
       const bv = b[principalSort.key];
@@ -509,7 +727,7 @@ export default function App() {
       return 0;
     });
     return list;
-  }, [selectedCategory, principalSearch, principalSort]);
+  }, [rawData.masterPrincipals, rawData.facts, selectedCategory, principalSearch, principalSort]);
 
   const handleSkuSort = (key) => {
     setSkuSort((prev) => ({ key, dir: prev.key === key && prev.dir === 'asc' ? 'desc' : 'asc' }));
@@ -520,7 +738,7 @@ export default function App() {
   };
 
   const renderSortIcon = (activeKey, sortState) => {
-    if (sortState.key !== activeKey) return <ArrowUpDown className="w-3 h-3 text-blue-200" />;
+    if (sortState.key !== activeKey) return <ArrowUpDown className="w-3 h-3 text-red-100" />;
     return sortState.dir === 'asc' ? <ArrowUp className="w-3 h-3 text-[#FFCD00]" /> : <ArrowDown className="w-3 h-3 text-[#FFCD00]" />;
   };
 
@@ -531,15 +749,15 @@ export default function App() {
 
     if (activeTab === 'product') {
       headers = ['SKU ID', 'Nama Produk', 'Kategori', 'Principal', 'ABC-XYZ', 'Qty', 'Sales (Rp)', 'GM %', 'GMROI', 'OOS Rate %'];
-      rows = sortedSkus.map((s) => [s.id, `"${s.name}"`, s.category, `"${s.principal}"`, s.abcXyz, s.qty, s.sales, s.margin, s.gmroi, s.oos].join(','));
+      rows = sortedSkus.map((s) => [s.id, `"${s.name}"`, s.category, `"${s.principal}"`, s.abcXyz, s.qty, Math.round(s.sales), s.margin.toFixed(2), s.gmroi.toFixed(2), s.oos.toFixed(2)].join(','));
       filename = 'Alfamart_Efisiensi_Produk_Principal_H2_2026.csv';
     } else if (activeTab === 'promo') {
       headers = ['ID', 'Nama Event', 'Bulan', 'Mekanisme', 'Diskon %', 'Subsidi %', 'Sales (Rp)', 'Gross Profit (Rp)', 'Rekomendasi'];
-      rows = filteredPromos.map((e) => [e.id, `"${e.name}"`, e.month, e.mechanism, e.discount, e.subsidy, e.sales, e.profit, `"${e.rec}"`].join(','));
+      rows = promoEvents.map((e) => [e.id, `"${e.name}"`, e.month, e.mechanism, e.discount, e.subsidy, Math.round(e.sales), Math.round(e.profit), `"${e.rec}"`].join(','));
       filename = 'Alfamart_Efektivitas_Promosi_H2_2026.csv';
     } else {
       headers = ['Kode', 'Principal', 'Distributor', 'Kategori', 'Lead Time (Hari)', 'MOQ (Karton)', 'Rebate %', 'Revenue Contribution (Rp)'];
-      rows = filteredMasterPrincipals.map((p) => [p.code, `"${p.name}"`, `"${p.distributor}"`, p.category, p.leadTime, p.moq, p.rebatePct, p.sales].join(','));
+      rows = masterPrincipalTable.map((p) => [p.code, `"${p.name}"`, `"${p.distributor}"`, p.category, p.leadTime, p.moq, p.rebatePct, Math.round(p.sales)].join(','));
       filename = 'Alfamart_Master_Principal_Supplier_H2_2026.csv';
     }
 
@@ -554,11 +772,31 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#F4F6FA] flex flex-col items-center justify-center p-6 text-center">
+        <Loader2 className="w-10 h-10 text-[#ED1C24] animate-spin mb-3" />
+        <h2 className="text-lg font-bold text-[#003A70]">Memuat Data CSV Asli dari /data/...</h2>
+        <p className="text-xs text-slate-500 mt-1">Sedang memproses 45.010 baris transaksi, master produk, promo &amp; principal</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-[#F4F6FA] flex flex-col items-center justify-center p-6 text-center">
+        <div className="bg-white border border-rose-200 rounded-xl shadow-sm p-6 max-w-md space-y-3">
+          <AlertTriangle className="w-10 h-10 text-[#ED1C24] mx-auto" />
+          <h2 className="text-base font-bold text-[#003A70]">Gagal Memuat File CSV</h2>
+          <p className="text-xs text-slate-600">{error}</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F4F6FA] text-slate-800 font-sans flex flex-col">
-      {/* ================================================================= */}
-      {/* 1. UNIFIED STICKY HEADER + NAVIGATION + GLOBAL FILTER BAR         */}
-      {/* ================================================================= */}
+      {/* 1. UNIFIED STICKY HEADER + NAVIGATION + GLOBAL FILTER BAR */}
       <div className="sticky top-0 z-50 shadow-sm">
         <header className="bg-gradient-to-r from-[#ED1C24] via-[#D61820] to-[#B8141B] text-white">
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -575,7 +813,7 @@ export default function App() {
             <div className="flex items-center gap-2.5 self-start md:self-center">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/15 border border-white/25 text-[11px] font-semibold text-white">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#FFCD00]" />
-                Verified ETL: 43.767 Baris Bersih
+                Live CSV: {fmtNum(rawData.facts.length)} Baris Bersih
               </span>
             </div>
           </div>
@@ -587,7 +825,6 @@ export default function App() {
 
         <div className="bg-white/95 backdrop-blur border-b border-slate-200">
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
-            {/* Row A: 3 Tab Switchers + Export CSV */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-slate-100">
               <nav className="flex items-center gap-1 overflow-x-auto">
                 {[
@@ -634,7 +871,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Row B: Always-Accessible Global Filters */}
             <div className="py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#003A70]">
                 <Filter className="w-3.5 h-3.5 text-[#ED1C24]" />
@@ -649,7 +885,7 @@ export default function App() {
                     onChange={(e) => setSelectedCategory(e.target.value)}
                     className="w-full lg:w-48 bg-slate-50 border border-slate-200 hover:border-[#005BAA] focus:border-[#005BAA] rounded-lg pl-8 pr-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none cursor-pointer"
                   >
-                    {CATEGORIES.map((c) => (
+                    {categories.map((c) => (
                       <option key={c} value={c}>{c === 'All' ? 'Semua Kategori' : c}</option>
                     ))}
                   </select>
@@ -662,7 +898,7 @@ export default function App() {
                     onChange={(e) => setSelectedCluster(e.target.value)}
                     className="w-full lg:w-48 bg-slate-50 border border-slate-200 hover:border-[#005BAA] focus:border-[#005BAA] rounded-lg pl-8 pr-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none cursor-pointer"
                   >
-                    {CLUSTERS.map((c) => (
+                    {clusters.map((c) => (
                       <option key={c} value={c}>{c === 'All' ? 'Semua Klaster Toko' : c}</option>
                     ))}
                   </select>
@@ -675,8 +911,9 @@ export default function App() {
                     onChange={(e) => setSelectedPeriod(e.target.value)}
                     className="w-full lg:w-52 bg-slate-50 border border-slate-200 hover:border-[#005BAA] focus:border-[#005BAA] rounded-lg pl-8 pr-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none cursor-pointer"
                   >
-                    {PERIODS.map((p) => (
-                      <option key={p.id} value={p.id}>{p.label}</option>
+                    <option value="All">Semua Periode (H2 2026)</option>
+                    {Object.values(MONTH_LABELS).map((m) => (
+                      <option key={m.id} value={m.id}>{m.label}</option>
                     ))}
                   </select>
                 </div>
@@ -686,14 +923,10 @@ export default function App() {
         </div>
       </div>
 
-      {/* ================================================================= */}
-      {/* 2. MAIN CONTENT AREA                                              */}
-      {/* ================================================================= */}
+      {/* 2. MAIN CONTENT */}
       <main className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5 flex-1">
-        {/* ===================== TAB 1: EFISIENSI PRODUK & PRINCIPAL ===================== */}
         {activeTab === 'product' && (
           <div className="space-y-5">
-            {/* 5 Top KPI Cards */}
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#ED1C24] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
@@ -703,7 +936,6 @@ export default function App() {
                 <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{fmtRpShort(t1Kpi.sales)}</p>
                 <p className="text-[11px] text-slate-500 tabular-nums mt-0.5">{fmtRpFull(t1Kpi.sales)}</p>
               </div>
-
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#005BAA] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Gross Profit</span>
@@ -712,7 +944,6 @@ export default function App() {
                 <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{fmtRpShort(t1Kpi.profit)}</p>
                 <p className="text-[11px] text-slate-500 tabular-nums mt-0.5">{fmtRpFull(t1Kpi.profit)}</p>
               </div>
-
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#005BAA] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Gross Margin</span>
@@ -721,7 +952,6 @@ export default function App() {
                 <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{t1Kpi.marginPct.toFixed(1).replace('.', ',')}%</p>
                 <p className="text-[11px] text-emerald-700 font-semibold mt-0.5">Target &gt; 22,0%</p>
               </div>
-
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#FFCD00] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Avg GMROI</span>
@@ -730,7 +960,6 @@ export default function App() {
                 <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{t1Kpi.gmroi.toFixed(1).replace('.', ',')}x</p>
                 <p className="text-[11px] text-slate-500 mt-0.5">Annualized Inventory Return</p>
               </div>
-
               <div className="bg-white border border-slate-200 border-t-4 border-t-emerald-500 rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">OOS Rate</span>
@@ -741,13 +970,12 @@ export default function App() {
               </div>
             </section>
 
-            {/* Charts */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl shadow-xs p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div>
                     <h2 className="text-sm sm:text-base font-bold text-[#003A70]">SKU Efficiency Quadrant (Qty Terjual vs Gross Margin %)</h2>
-                    <p className="text-xs text-slate-500">Pemetaan performa SKU berdasarkan rata-rata volume &amp; margin</p>
+                    <p className="text-xs text-slate-500">Seluruh {filteredSkus.length} SKU aktif dari data CSV asli</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-[11px]">
                     {Object.entries(CATEGORY_COLORS).map(([cat, col]) => (
@@ -758,25 +986,23 @@ export default function App() {
                     ))}
                   </div>
                 </div>
-
                 <div className="relative w-full h-[320px]">
-                  <span className="pointer-events-none absolute top-2 left-12 text-[10px] font-bold text-[#005BAA] bg-blue-50 px-1.5 py-0.5 rounded z-10 border border-blue-100">Margin Builders</span>
-                  <span className="pointer-events-none absolute top-2 right-4 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded z-10 border border-emerald-100">Star Products</span>
-                  <span className="pointer-events-none absolute bottom-10 left-12 text-[10px] font-bold text-[#ED1C24] bg-rose-50 px-1.5 py-0.5 rounded z-10 border border-rose-100">Low Performers</span>
-                  <span className="pointer-events-none absolute bottom-10 right-4 text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded z-10 border border-amber-100">Cash Cows</span>
-
+                  <span className="pointer-events-none absolute top-2 left-12 text-[10px] font-bold text-[#005BAA] bg-blue-50 px-1.5 py-0.5 rounded z-10">Margin Builders</span>
+                  <span className="pointer-events-none absolute top-2 right-4 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded z-10">Star Products</span>
+                  <span className="pointer-events-none absolute bottom-10 left-12 text-[10px] font-bold text-[#ED1C24] bg-rose-50 px-1.5 py-0.5 rounded z-10">Low Performers</span>
+                  <span className="pointer-events-none absolute bottom-10 right-4 text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded z-10">Cash Cows</span>
                   <ResponsiveContainer width="100%" height="100%">
                     <ScatterChart margin={{ top: 18, right: 20, bottom: 16, left: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                      <XAxis type="number" dataKey="qty" name="Qty" domain={[20, 185]} stroke="#64748B" fontSize={11} />
-                      <YAxis type="number" dataKey="margin" name="Gross Margin %" domain={[8, 38]} stroke="#64748B" fontSize={11} unit="%" />
-                      <ZAxis range={[70, 140]} />
+                      <XAxis type="number" dataKey="qty" name="Qty" stroke="#64748B" fontSize={11} />
+                      <YAxis type="number" dataKey="margin" name="Gross Margin %" stroke="#64748B" fontSize={11} unit="%" />
+                      <ZAxis range={[60, 120]} />
                       <Tooltip content={<ScatterTooltip />} cursor={{ strokeDasharray: '3 3' }} />
                       <ReferenceLine x={avgQty} stroke="#64748B" strokeDasharray="4 4" label={{ value: `Avg ${avgQty}`, position: 'top', fontSize: 10, fill: '#475569' }} />
                       <ReferenceLine y={avgMargin} stroke="#64748B" strokeDasharray="4 4" label={{ value: `Avg ${avgMargin}%`, position: 'right', fontSize: 10, fill: '#475569' }} />
                       <Scatter data={filteredSkus}>
                         {filteredSkus.map((entry, idx) => (
-                          <Cell key={idx} fill={CATEGORY_COLORS[entry.category] || '#005BAA'} fillOpacity={0.9} />
+                          <Cell key={idx} fill={CATEGORY_COLORS[entry.category] || '#005BAA'} fillOpacity={0.85} />
                         ))}
                       </Scatter>
                     </ScatterChart>
@@ -786,13 +1012,12 @@ export default function App() {
 
               <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl shadow-xs p-5">
                 <div className="mb-3">
-                  <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Top Principal Profit Ranking</h2>
-                  <p className="text-xs text-slate-500">Kontributor Gross Profit terbesar H2 2026</p>
+                  <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Top 5 Principal Profit Ranking</h2>
+                  <p className="text-xs text-slate-500">Kontributor Gross Profit terbesar sesuai filter aktif</p>
                 </div>
-
                 <div className="w-full h-[320px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={filteredTopPrincipals} layout="vertical" margin={{ left: 6, right: 20, top: 8, bottom: 8 }}>
+                    <BarChart data={topPrincipals} layout="vertical" margin={{ left: 6, right: 20, top: 8, bottom: 8 }}>
                       <defs>
                         <linearGradient id="alfaBarGrad" x1="0" y1="0" x2="1" y2="0">
                           <stop offset="0%" stopColor="#B8141B" />
@@ -810,14 +1035,13 @@ export default function App() {
               </div>
             </section>
 
-            {/* ABC-XYZ Action Matrix Table */}
             <section className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
               <div className="px-5 py-3.5 border-b border-slate-200 flex flex-col gap-3 bg-slate-50/70">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm sm:text-base font-bold text-[#003A70]">ABC-XYZ Action Matrix &amp; SKU Recommendation</h2>
                     <p className="text-xs text-slate-500">
-                      Menampilkan <strong className="text-[#003A70]">{displayedSkus.length}</strong> dari <strong className="text-[#003A70]">{sortedSkus.length}</strong> SKU (Total Dataset: {SKU_DATA.length} SKU) • Klik header kolom untuk sortir
+                      Menampilkan <strong className="text-[#003A70]">{displayedSkus.length}</strong> dari <strong className="text-[#003A70]">{sortedSkus.length}</strong> SKU (Total Aktif: {skuList.length} SKU dari CSV)
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -904,14 +1128,14 @@ export default function App() {
                           <td className="px-4 py-2.5 font-semibold text-slate-800 whitespace-nowrap">{sku.name}</td>
                           <td className="px-4 py-2.5 whitespace-nowrap">
                             <span className="inline-flex items-center gap-1.5 text-slate-700">
-                              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[sku.category] }} />
+                              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[sku.category] || '#005BAA' }} />
                               {sku.category}
                             </span>
                           </td>
                           <td className="px-4 py-2.5 whitespace-nowrap">
                             <span className="px-2 py-0.5 rounded bg-slate-100 text-[#003A70] font-mono font-bold border border-slate-200">{sku.abcXyz}</span>
                           </td>
-                          <td className="px-4 py-2.5 tabular-nums text-right text-slate-700 whitespace-nowrap">{sku.qty}</td>
+                          <td className="px-4 py-2.5 tabular-nums text-right text-slate-700 whitespace-nowrap">{fmtNum(sku.qty)}</td>
                           <td className="px-4 py-2.5 tabular-nums text-right text-slate-700 whitespace-nowrap">{fmtRpShort(sku.sales)}</td>
                           <td className="px-4 py-2.5 tabular-nums text-right font-semibold text-emerald-700 whitespace-nowrap">{sku.margin.toFixed(1).replace('.', ',')}%</td>
                           <td className="px-4 py-2.5 tabular-nums text-right font-semibold text-[#003A70] whitespace-nowrap">{sku.gmroi.toFixed(1).replace('.', ',')}x</td>
@@ -929,10 +1153,8 @@ export default function App() {
           </div>
         )}
 
-        {/* ===================== TAB 2: EFEKTIVITAS PROMOSI ===================== */}
         {activeTab === 'promo' && (
           <div className="space-y-5">
-            {/* 5 Top KPI Cards (Placed at the TOP, matching Tab 1) */}
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#005BAA] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
@@ -942,7 +1164,6 @@ export default function App() {
                 <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{fmtRpShort(promoKpi.sales)}</p>
                 <p className="text-[11px] text-slate-500 tabular-nums mt-0.5">{fmtRpFull(promoKpi.sales)}</p>
               </div>
-
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#FFCD00] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Promo Profit</span>
@@ -953,16 +1174,14 @@ export default function App() {
                 </p>
                 <p className="text-[11px] text-slate-500 tabular-nums mt-0.5">{fmtRpFull(promoKpi.profit)}</p>
               </div>
-
               <div className="bg-white border border-slate-200 border-t-4 border-t-emerald-500 rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Avg Sales Uplift</span>
                   <Percent className="w-4 h-4 text-emerald-600" />
                 </div>
                 <p className="text-2xl font-extrabold text-emerald-700 tabular-nums mt-2">+{promoKpi.uplift.toFixed(1).replace('.', ',')}%</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">vs Reguler Rp 23,08 Jt/hari</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">vs Reguler {fmtRpShort(promoKpi.regAvg)}/hari</p>
               </div>
-
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#005BAA] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Event Profitabel</span>
@@ -971,42 +1190,31 @@ export default function App() {
                 <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{promoKpi.profitableCount} dari {promoKpi.total}</p>
                 <p className="text-[11px] text-emerald-700 font-semibold mt-0.5">Margin positif terjaga</p>
               </div>
-
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#ED1C24] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Margin Dilutive</span>
                   <AlertTriangle className="w-4 h-4 text-[#ED1C24]" />
                 </div>
                 <p className="text-2xl font-extrabold text-[#ED1C24] tabular-nums mt-2">{promoKpi.dilutiveCount} Event</p>
-                <p className="text-[11px] text-[#ED1C24] font-medium mt-0.5">{promoKpi.dilutiveCount > 0 ? '11.11 (-Rp 245.580)' : 'Tidak ada pada filter'}</p>
+                <p className="text-[11px] text-[#ED1C24] font-medium mt-0.5">{promoKpi.dilutiveCount > 0 ? 'Perlu evaluasi subsidi' : 'Tidak ada pada filter'}</p>
               </div>
             </section>
 
-            {/* Charts */}
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5">
                 <div className="mb-3">
-                  <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Daily Net Sales Trend: Promo vs Regular (Jul–Des 2026)</h2>
-                  <p className="text-xs text-slate-500">Lonjakan omzet harian selama JSM, Payday, 11.11, dan 12.12</p>
+                  <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Daily Net Sales Trend: Promo vs Regular</h2>
+                  <p className="text-xs text-slate-500">Data harian asli dari transaksi_harian.csv</p>
                 </div>
                 <div className="w-full h-[300px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={filteredDailyTrend} margin={{ top: 18, right: 20, left: 0, bottom: 5 }}>
+                    <LineChart data={dailyTrendData} margin={{ top: 18, right: 20, left: 0, bottom: 5 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                      <XAxis dataKey="date" stroke="#64748B" fontSize={10} interval={selectedPeriod === 'All' ? 3 : 0} />
-                      <YAxis stroke="#64748B" fontSize={10} tickFormatter={(v) => `Rp ${v} Jt`} />
+                      <XAxis dataKey="date" stroke="#64748B" fontSize={10} interval="preserveStartEnd" />
+                      <YAxis stroke="#64748B" fontSize={10} tickFormatter={(v) => `${v} Jt`} />
                       <Tooltip formatter={(val, name) => [`Rp ${val} Jt`, name]} />
                       <Legend wrapperStyle={{ fontSize: '12px', fontWeight: 600 }} />
-
-                      {selectedPeriod === 'All' && (
-                        <>
-                          <ReferenceArea x1="12 Agu" x2="26 Agu" fill="#ED1C24" fillOpacity={0.08} label={{ value: 'Payday', position: 'top', fontSize: 10, fill: '#ED1C24' }} />
-                          <ReferenceArea x1="05 Nov" x2="11 Nov" fill="#ED1C24" fillOpacity={0.08} label={{ value: '11.11', position: 'top', fontSize: 10, fill: '#ED1C24' }} />
-                          <ReferenceArea x1="05 Des" x2="12 Des" fill="#ED1C24" fillOpacity={0.08} label={{ value: '12.12', position: 'top', fontSize: 10, fill: '#ED1C24' }} />
-                        </>
-                      )}
-
-                      <Line type="monotone" dataKey="promo" name="Promo Event" stroke="#ED1C24" strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+                      <Line type="monotone" dataKey="promo" name="Promo Event" stroke="#ED1C24" strokeWidth={2} dot={false} />
                       <Line type="monotone" dataKey="regular" name="Reguler" stroke="#003A70" strokeWidth={2} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
@@ -1017,14 +1225,14 @@ export default function App() {
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div>
                     <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Promo Sales vs Gross Profit per Event</h2>
-                    <p className="text-xs text-slate-500">Merah = margin dilutive (11.11), Kuning = margin tipis (Agustus)</p>
+                    <p className="text-xs text-slate-500">Merah = margin dilutive (rugi), Kuning = margin tipis</p>
                   </div>
                   <select
                     value={selectedMechanism}
                     onChange={(e) => setSelectedMechanism(e.target.value)}
                     className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 outline-none cursor-pointer"
                   >
-                    {PROMO_MECHANISMS.map((m) => (
+                    {mechanisms.map((m) => (
                       <option key={m} value={m}>{m === 'All' ? 'Semua Mekanisme' : m}</option>
                     ))}
                   </select>
@@ -1053,13 +1261,11 @@ export default function App() {
               </div>
             </section>
 
-            {/* Promo Action Scorecard Table */}
             <section className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
               <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
                 <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Promo Action Scorecard &amp; Recommendations</h2>
-                <p className="text-xs text-slate-500">12 event kalender promo terverifikasi H2 2026 (Menampilkan {filteredPromos.length} event)</p>
+                <p className="text-xs text-slate-500">Menampilkan {promoEvents.length} event promo dari kalender_promo.csv</p>
               </div>
-
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead className="bg-[#ED1C24] text-white text-[11px] uppercase font-bold">
@@ -1076,7 +1282,7 @@ export default function App() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 text-xs">
-                    {filteredPromos.map((ev) => (
+                    {promoEvents.map((ev) => (
                       <tr key={ev.id} className="hover:bg-[#005BAA]/5 transition-colors">
                         <td className="px-4 py-2.5 font-mono font-bold text-[#005BAA] whitespace-nowrap">{ev.id}</td>
                         <td className="px-4 py-2.5 font-semibold text-slate-800 whitespace-nowrap">{ev.name}</td>
@@ -1102,73 +1308,72 @@ export default function App() {
           </div>
         )}
 
-        {/* ===================== TAB 3: GOVERNANCE & MASTER DATA ===================== */}
         {activeTab === 'governance' && (
           <div className="space-y-5">
-            {/* 5 Top KPI Cards (Placed at the TOP, matching Tab 1 & Tab 2) */}
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#003A70] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Raw Rows Audited</span>
                   <Database className="w-4 h-4 text-[#003A70]" />
                 </div>
-                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">45.010</p>
+                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{fmtNum(rawData.rawRowsCount)}</p>
                 <p className="text-[11px] text-slate-500 mt-0.5">transaksi_harian.csv</p>
               </div>
-
               <div className="bg-white border border-slate-200 border-t-4 border-t-emerald-500 rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Clean Fact Rows</span>
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
                 </div>
-                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">43.767</p>
-                <p className="text-[11px] text-emerald-700 font-semibold mt-0.5">97,2% lolos validasi ETL</p>
+                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{fmtNum(rawData.facts.length)}</p>
+                <p className="text-[11px] text-emerald-700 font-semibold mt-0.5">
+                  {rawData.rawRowsCount ? ((rawData.facts.length / rawData.rawRowsCount) * 100).toFixed(1).replace('.', ',') : 0}% lolos validasi ETL
+                </p>
               </div>
-
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#005BAA] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Master SKU</span>
                   <Package className="w-4 h-4 text-[#005BAA]" />
                 </div>
-                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">165 SKU</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">146 aktif terjual di H2</p>
+                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{rawData.masterSkuCount} SKU</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">{skuList.length} aktif terjual</p>
               </div>
-
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#FFCD00] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Principal &amp; Supplier</span>
                   <Truck className="w-4 h-4 text-amber-600" />
                 </div>
-                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">15</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">Terdaftar di master governance</p>
+                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{rawData.masterPrincipals.length}</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">master_supplier_principal.csv</p>
               </div>
-
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#ED1C24] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Anomali Terdeteksi</span>
                   <FileWarning className="w-4 h-4 text-[#ED1C24]" />
                 </div>
-                <p className="text-2xl font-extrabold text-[#ED1C24] tabular-nums mt-2">1.243</p>
-                <p className="text-[11px] text-[#ED1C24] font-medium mt-0.5">SKU-9999 &amp; Price &lt; HPP</p>
+                <p className="text-2xl font-extrabold text-[#ED1C24] tabular-nums mt-2">
+                  {fmtNum(rawData.orphanRowsCount + rawData.priceBelowHppCount)}
+                </p>
+                <p className="text-[11px] text-[#ED1C24] font-medium mt-0.5">
+                  Orphan: {fmtNum(rawData.orphanRowsCount)} • Price&lt;HPP: {fmtNum(rawData.priceBelowHppCount)}
+                </p>
               </div>
             </section>
 
-            {/* Charts */}
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5">
                 <div className="mb-3">
                   <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Kategori Standardization &amp; Revenue Share</h2>
-                  <p className="text-xs text-slate-500">5 kategori bersih hasil normalisasi duplikasi spasi &amp; huruf besar/kecil</p>
+                  <p className="text-xs text-slate-500">Dihitung langsung dari master_produk.csv (TRIM + Proper Case)</p>
                 </div>
                 <div className="w-full h-[300px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={CATEGORY_GOV_DATA} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
+                    <BarChart data={categoryGovData} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                       <XAxis dataKey="name" stroke="#475569" fontSize={11} fontWeight={600} />
                       <YAxis stroke="#64748B" fontSize={11} tickFormatter={(v) => `${v} Jt`} />
                       <Tooltip formatter={(val, _, item) => [`Rp ${val} Jt (${item.payload.skuCount} SKU • ${item.payload.rawVariants} raw variants)`, 'Net Sales']} />
                       <Bar dataKey="salesJt" name="Net Sales (Rp Jt)" radius={[6, 6, 0, 0]} maxBarSize={52}>
-                        {CATEGORY_GOV_DATA.map((entry, idx) => (
+                        {categoryGovData.map((entry, idx) => (
                           <Cell key={idx} fill={entry.color} />
                         ))}
                       </Bar>
@@ -1180,14 +1385,14 @@ export default function App() {
               <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5">
                 <div className="flex items-center justify-between mb-3">
                   <div>
-                    <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Distribusi Klaster Toko (10 Toko)</h2>
+                    <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Distribusi Klaster Toko</h2>
                     <p className="text-xs text-slate-500">Perbandingan Net Sales vs Gross Margin antar klaster lokasi</p>
                   </div>
                   <Store className="w-5 h-5 text-[#005BAA]" />
                 </div>
                 <div className="w-full h-[300px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={CLUSTER_DIST_DATA} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
+                    <BarChart data={clusterDistData} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                       <XAxis dataKey="name" stroke="#475569" fontSize={11} fontWeight={600} />
                       <YAxis stroke="#64748B" fontSize={11} tickFormatter={(v) => `${v} Jt`} />
@@ -1201,40 +1406,11 @@ export default function App() {
               </div>
             </section>
 
-            {/* Data Quality Audit Log */}
-            <section className="bg-white border border-slate-200 rounded-xl shadow-xs p-5 space-y-3">
-              <div>
-                <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Data Quality Audit Log</h2>
-                <p className="text-xs text-slate-500">Temuan pembersihan data &amp; aturan standarisasi Power Query / ETL</p>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                {AUDIT_LOGS.map((log) => (
-                  <div key={log.id} className="border border-slate-200 border-l-4 border-l-[#ED1C24] rounded-lg p-4 bg-slate-50/60 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-[#003A70]">{log.type}</span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${log.severity === 'High' ? 'bg-rose-100 text-[#ED1C24]' : 'bg-amber-100 text-amber-800'}`}>
-                        {log.severity}
-                      </span>
-                    </div>
-                    <p className="text-[11px] font-mono font-semibold text-[#005BAA] bg-white border border-slate-200 rounded px-2 py-1">
-                      Objek: {log.object} ({fmtNum(log.rowsAffected)} baris)
-                    </p>
-                    <p className="text-xs text-slate-600">{log.issue}</p>
-                    <p className="text-[11px] text-emerald-700 font-semibold flex items-start gap-1.5 pt-1 border-t border-slate-200">
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                      <span>{log.action}</span>
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Master Supplier & Principal Directory (15 Principals) */}
             <section className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
               <div className="px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
                 <div>
                   <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Master Supplier &amp; Principal Directory</h2>
-                  <p className="text-xs text-slate-500">Menampilkan {filteredMasterPrincipals.length} dari 15 Principal aktif • Klik header untuk sortir</p>
+                  <p className="text-xs text-slate-500">Menampilkan {masterPrincipalTable.length} dari {rawData.masterPrincipals.length} Principal aktif</p>
                 </div>
                 <div className="relative w-full sm:w-72">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2" />
@@ -1276,14 +1452,14 @@ export default function App() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 text-xs">
-                    {filteredMasterPrincipals.map((p) => (
+                    {masterPrincipalTable.map((p) => (
                       <tr key={p.code} className="hover:bg-[#005BAA]/5 transition-colors">
                         <td className="px-4 py-2.5 font-mono font-bold text-[#005BAA] whitespace-nowrap">{p.code}</td>
                         <td className="px-4 py-2.5 font-semibold text-slate-800 whitespace-nowrap">{p.name}</td>
                         <td className="px-4 py-2.5 text-slate-600 whitespace-nowrap">{p.distributor}</td>
                         <td className="px-4 py-2.5 whitespace-nowrap">
                           <span className="inline-flex items-center gap-1.5 text-slate-700">
-                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[p.category] }} />
+                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[p.category] || '#005BAA' }} />
                             {p.category}
                           </span>
                         </td>
@@ -1301,12 +1477,9 @@ export default function App() {
         )}
       </main>
 
-      {/* ================================================================= */}
-      {/* 4. CORPORATE FOOTER                                               */}
-      {/* ================================================================= */}
       <footer className="bg-white border-t border-slate-200 mt-6">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 text-center text-[11px] text-slate-500">
-          Data Source: <strong className="text-[#003A70]">Alfamart_PAD_Master_Governance.xlsx</strong> (03_Fact_Sales_Clean • 43.767 baris bersih dari 45.010 raw rows) • Product Analyst Specialist Portfolio
+          Data Source: Live CSV (<strong className="text-[#003A70]">transaksi_harian.csv, master_produk.csv, kalender_promo.csv, master_supplier_principal.csv</strong>) • Product Analyst Specialist Portfolio
         </div>
       </footer>
     </div>

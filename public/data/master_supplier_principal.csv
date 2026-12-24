@@ -1,0 +1,16 @@
+supplier_id,nama_principal,nama_distributor,lead_time_hari,moq_karton,trading_term_rebate_pct
+SUP-001,PT Unilever Indonesia Tbk,PT Anugerah Argon Medika,3,20,4.5
+SUP-002,PT Mayora Indah Tbk,PT Inbisco Niagatama Semesta,2,30,5.0
+SUP-003,PT Indofood CBP Sukses Makmur,PT Indomarco Adi Prima,2,50,4.0
+SUP-004,PT Wings Surya,PT Sayap Mas Utama,3,40,5.5
+SUP-005,PT Tirta Investama (Danone),PT Tirta Fresindo Jaya,1,60,3.0
+SUP-006,PT Kalbe Farma Tbk,PT Enseval Putera Megatrading,4,15,6.0
+SUP-007,PT Ultrajaya Milk Industry,PT Nikos Distribution,2,35,3.5
+SUP-008,PT GarudaFood Putra Putri Jaya,PT Sinar Niaga Sejahtera,3,25,4.5
+SUP-009,PT Kao Indonesia,PT Bina San Prima,4,20,5.0
+SUP-010,PT Nestle Indonesia,PT Tigaraksa Satria Tbk,3,25,4.0
+SUP-011,PT Kino Indonesia Tbk,PT Duta Lestari Sentratama,3,20,5.5
+SUP-012,PT Santos Jaya Abadi (Kapal Api),PT Fastrata Buana,2,40,4.5
+SUP-013,PT Mondelez Indonesia,PT Tempo Scan Pacific,3,20,4.0
+SUP-014,PT Sinar Sosro,PT Gunung Slamat,2,50,3.5
+SUP-015,PT Reckitt Benckiser Indonesia,PT Parit Padang Global,5,15,6.5

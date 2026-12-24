@@ -1,0 +1,166 @@
+sku_id,barcode_ean,nama_produk,kategori,sub_kategori,supplier_id,hpp_satuan,harga_jual_normal,status_sku
+SKU-0001,8993746317213,Fresh Coffee Extra Clean 750g,BEVERAGES,Coffee,SUP-004,6200,7500,Active
+SKU-0002,8991136505587,Pro Mineral Water Cool Mint 100g,Beverages,Mineral Water,SUP-004,10800,14500,Discontinued
+SKU-0003,8992801823908,Prima Body Wash Sakura 180ml,Personal Care,Body Wash,SUP-013,8200,11500,Active
+SKU-0004,8991667779376,Pure UHT Milk Honey 300ml,Dairy,UHT Milk,SUP-002,16900,20500,Active
+SKU-0005,8999776552803,Max Facial Wash Honey 300ml,Personal Care,Facial Wash,SUP-015,20400,25000,Active
+SKU-0006,8991298737106,Fresh Wafer Sakura 180ml,Snacks,Wafer,SUP-002,17000,21500,Active
+SKU-0007,8992566942273,Fresh Yogurt Honey 300ml,Dairy,Yogurt,SUP-004,13200,18000,Active
+SKU-0008,8992051454923,Gold Toothpaste Family Pack 500g,Personal Care,Toothpaste,SUP-005,29000,40000,New Launch
+SKU-0009,8994332894265,Fresh Biscuits Cool Mint 100g,Snacks,Biscuits,SUP-013,8200,10500,Active
+SKU-0010,8998378385615,Daily Chocolate Strawberry 150g,Snacks,Chocolate,SUP-007,17500,25000,Active
+SKU-0011,8997805745017,Prima Dishwash Extra Clean 750g,Home Care,Dishwash,SUP-006,14200,20500,Active
+SKU-0012,8994246059658,Natura Mineral Water Honey 300ml,BEVERAGES,Mineral Water,SUP-011,5100,7000,Discontinued
+SKU-0013,8995047709743,Natura Coffee Strawberry 150g,Beverages,Coffee,SUP-013,8100,10000,New Launch
+SKU-0014,8994919706735,Prima Condensed Milk Extra Clean 750g,Dairy,Condensed Milk,SUP-009,11000,13500,Active
+SKU-0015,8994944899549,Pure Dishwash Lemon 450ml,Home Care,Dishwash,SUP-008,7600,9500,Active
+SKU-0016,8991338258951,Prima Facial Wash Classic 600ml,Personal Care,Facial Wash,SUP-013,25500,35500,Active
+SKU-0017,8996004182187,Gold Floor Cleaner Lemon 450ml,Home Care,Floor Cleaner,SUP-007,13900,11815,Active
+SKU-0018,8996898796145,Pure Dishwash Original 250ml,Home Care,Dishwash,SUP-002,15100,19000,Active
+SKU-0019,8991945826486,Pure RTD Tea Chocolate 200ml,Beverages,RTD Tea,SUP-004,3600,5000,Active
+SKU-0020,8993084839399,Gold Detergent Classic 600ml,Home Care,Detergent,SUP-012,25700,34500,Active
+SKU-0021,8991817804383,Ultra Isotonic Chocolate 200ml,  Beverages ,Isotonic,SUP-006,9400,12000,Active
+SKU-0022,8994700855390,Natura Chips Strawberry 150g,Snacks,Chips,SUP-004,11800,15500,Active
+SKU-0023,8994965395580,Ultra Facial Wash Chocolate 200ml,Personal Care,Facial Wash,SUP-001,29400,42500,Active
+SKU-0024,8994645120421,Natura Chocolate Original 250ml,Snacks,Chocolate,SUP-008,10900,13500,Active
+SKU-0025,8996971815972,Pro Body Wash Classic 600ml,Personal Care,Body Wash,SUP-007,30800,44500,Active
+SKU-0026,8992274350418,Vita RTD Tea Classic 600ml,Beverages,RTD Tea,SUP-012,7600,9000,Active
+SKU-0027,8991676168421,Fresh Detergent Cool Mint 100g,Home Care,Detergent,SUP-014,13100,11135,Active
+SKU-0028,8993446737272,Vita Floor Cleaner Honey 300ml,Home Care,Floor Cleaner,SUP-001,27300,33500,Active
+SKU-0029,8999309500117,Max Wafer Classic 600ml,Snacks,Wafer,SUP-004,7400,9500,Active
+SKU-0030,8991311570307,Max Facial Wash Strawberry 150g,Personal Care,Facial Wash,SUP-002,25600,32000,Active
+SKU-0031,8994783282817,Pro Wafer Lemon 450ml,Snacks,Wafer,SUP-005,5600,7500,Active
+SKU-0032,8999623534576,Prima Dishwash Lemon 450ml,home care,Dishwash,SUP-015,28700,35000,Active
+SKU-0033,8995962610986,Max Condensed Milk Extra Clean 750g,Dairy,Condensed Milk,SUP-004,15700,19500,Active
+SKU-0034,8994633987776,Pure Isotonic Strawberry 150g,Beverages,Isotonic,SUP-014,7000,8500,Discontinued
+SKU-0035,8992125089309,Prima Toothpaste Extra Clean 750g,PERSONAL CARE,Toothpaste,SUP-009,8300,10000,Discontinued
+SKU-0036,8995931025271,Ultra Biscuits Family Pack 500g,Snacks,Biscuits,SUP-005,9000,13000,Active
+SKU-0037,8995736462531,Gold Dishwash Strawberry 150g,Home Care,Dishwash,SUP-010,12100,17500,Active
+SKU-0038,8994482238042,Natura Facial Wash Cool Mint 100g,Personal Care,Facial Wash,SUP-003,32100,46000,Active
+SKU-0039,8995759234471,Daily Isotonic Family Pack 500g,Beverages,Isotonic,SUP-004,5800,8000,Active
+SKU-0040,8991977515194,Fresh Mineral Water Lemon 450ml,Beverages,Mineral Water,SUP-007,7900,10000,Active
+SKU-0041,8997482848011,Max Dishwash Strawberry 150g,Home Care,Dishwash,SUP-001,10800,15500,Active
+SKU-0042,8999519284858,Pure RTD Tea Sakura 180ml,Beverages,RTD Tea,SUP-010,9600,12500,Active
+SKU-0043,8993196545325,Ultra Shampoo Extra Clean 750g,Personal Care,Shampoo,SUP-005,9500,13000,Active
+SKU-0044,8993880327491,Fresh Yogurt Lemon 450ml,Dairy,Yogurt,SUP-002,15300,20500,New Launch
+SKU-0045,8998159250505,Gold Yogurt Sakura 180ml,Dairy,Yogurt,SUP-012,14200,19000,Active
+SKU-0046,8997739255769,Vita Facial Wash Honey 300ml,Personal Care,Facial Wash,SUP-005,17400,22000,Active
+SKU-0047,8997292076361,Prima Shampoo Chocolate 200ml,Personal Care,Shampoo,SUP-009,23500,33000,Active
+SKU-0048,8997954672204,Gold Mineral Water Strawberry 150g,beverages,Mineral Water,SUP-011,7600,9500,Active
+SKU-0049,8999520940324,Vita Detergent Cool Mint 100g,Home Care,Detergent,SUP-008,20600,29500,Active
+SKU-0050,8996944142262,Fresh Shampoo Sakura 180ml,Personal Care,Shampoo,SUP-003,29500,40500,Active
+SKU-0051,8992995226582,Daily Detergent Extra Clean 750g,Home Care,Detergent,SUP-015,11000,14500,Discontinued
+SKU-0052,8997852415525,Prima Toothpaste Classic 600ml,Personal Care,Toothpaste,SUP-014,26000,34000,Active
+SKU-0053,8994228856718,Fresh Condensed Milk Lemon 450ml,Dairy,Condensed Milk,SUP-008,12300,15500,New Launch
+SKU-0054,8996737421496,Prima Detergent Cool Mint 100g,HOME CARE,Detergent,SUP-003,11900,15000,New Launch
+SKU-0055,8997296096954,Vita Mineral Water Original 250ml,Beverages,Mineral Water,SUP-014,9400,12000,Active
+SKU-0056,8996928691380,Natura Coffee Extra Clean 750g,Beverages,Coffee,SUP-005,8900,12500,New Launch
+SKU-0057,8996242173772,Pure Wafer Sakura 180ml,Snacks,Wafer,SUP-007,11000,13500,Active
+SKU-0058,8998904911624,Ultra Biscuits Chocolate 200ml,Snacks,Biscuits,SUP-015,9500,13000,Active
+SKU-0059,8992982979741,Pure Coffee Family Pack 500g,Beverages,Coffee,SUP-007,7900,10000,Active
+SKU-0060,8996923301988,Pro Body Wash Original 250ml,Personal Care,Body Wash,SUP-014,10700,14000,Active
+SKU-0061,8992503068227,Gold RTD Tea Original 250ml,Beverages,RTD Tea,SUP-013,3000,4500,Active
+SKU-0062,8992024542722,Max Facial Wash Family Pack 500g,Personal Care,Facial Wash,SUP-010,15100,20000,Active
+SKU-0063,8994518871744,Vita UHT Milk Sakura 180ml,Dairy,UHT Milk,SUP-010,5300,7500,New Launch
+SKU-0064,8994070964768,Vita Mineral Water Chocolate 200ml,Beverages,Mineral Water,SUP-002,7400,10500,Active
+SKU-0065,8995471357886,Pure Dishwash Original 250ml,Home Care,Dishwash,SUP-011,19100,23000,Active
+SKU-0066,8998826851692,Natura Isotonic Strawberry 150g,Beverages,Isotonic,SUP-006,10000,14000,Active
+SKU-0067,8997371573279,Fresh Body Wash Lemon 450ml,Personal Care,Body Wash,SUP-006,16000,22500,Active
+SKU-0068,8996922713963,Gold Isotonic Family Pack 500g,Beverages,Isotonic,SUP-014,7800,9500,Active
+SKU-0069,8996756711494,Pro Floor Cleaner Cool Mint 100g,  Home Care ,Floor Cleaner,SUP-015,16100,21500,Active
+SKU-0070,8997040562787,Daily Detergent Classic 600ml,Home Care,Detergent,SUP-012,22600,31000,Discontinued
+SKU-0071,8995694628398,Vita Chocolate Family Pack 500g,Snacks,Chocolate,SUP-012,7000,9000,Active
+SKU-0072,8997575259637,Max Body Wash Lemon 450ml,Personal Care,Body Wash,SUP-006,31000,40500,Active
+SKU-0073,8994097892639,Daily UHT Milk Lemon 450ml,Dairy,UHT Milk,SUP-012,10600,13000,Active
+SKU-0074,8996128695961,Pro Wafer Strawberry 150g,Snacks,Wafer,SUP-003,8000,9500,Active
+SKU-0075,8995184564874,Daily Dishwash Chocolate 200ml,Home Care,Dishwash,SUP-012,11100,15000,Active
+SKU-0076,8997760554363,Ultra Toothpaste Lemon 450ml,Personal Care,Toothpaste,SUP-008,19200,24000,Active
+SKU-0077,8993051831252,Ultra Isotonic Strawberry 150g,  Beverages ,Isotonic,SUP-008,3700,5000,Active
+SKU-0078,8999371430906,Vita Mineral Water Honey 300ml,Beverages,Mineral Water,SUP-002,11600,16000,Active
+SKU-0079,8997539399243,Max Toothpaste Honey 300ml,Personal Care,Toothpaste,SUP-005,27300,39500,Active
+SKU-0080,8994178659381,Gold Chips Strawberry 150g,Snacks,Chips,SUP-005,13800,17000,Active
+SKU-0081,8991672302490,Ultra Toothpaste Cool Mint 100g,Personal Care,Toothpaste,SUP-012,27500,36000,New Launch
+SKU-0082,8998986950095,Vita Mineral Water Cool Mint 100g,Beverages,Mineral Water,SUP-015,6800,9500,Active
+SKU-0083,8993338877621,Prima Wafer Lemon 450ml,Snacks,Wafer,SUP-014,5300,6500,Active
+SKU-0084,8999251459094,Natura Facial Wash Lemon 450ml,Personal Care,Facial Wash,SUP-008,30600,39000,Active
+SKU-0085,8997415801613,Vita RTD Tea Lemon 450ml,beverages,RTD Tea,SUP-015,9600,13500,Active
+SKU-0086,8995083595988,Daily Condensed Milk Lemon 450ml,Dairy,Condensed Milk,SUP-001,10200,13500,Active
+SKU-0087,8997808938880,Pure Facial Wash Chocolate 200ml,Personal Care,Facial Wash,SUP-008,19400,25500,Active
+SKU-0088,8996711463258,Pro Body Wash Original 250ml,Personal Care,Body Wash,SUP-011,21100,29500,Active
+SKU-0089,8996645808194,Ultra UHT Milk Extra Clean 750g,Dairy,UHT Milk,SUP-013,17700,25000,New Launch
+SKU-0090,8991232804774,Ultra Dishwash Cool Mint 100g,Home Care,Dishwash,SUP-010,23300,31500,Active
+SKU-0091,8996532043071,Gold Facial Wash Strawberry 150g,Personal Care,Facial Wash,SUP-001,28600,38500,Active
+SKU-0092,8999648665968,Fresh Facial Wash Strawberry 150g,Personal Care,Facial Wash,SUP-004,11700,15500,Active
+SKU-0093,8998372755146,Daily Floor Cleaner Cool Mint 100g,Home Care,Floor Cleaner,SUP-005,20600,29000,Active
+SKU-0094,8995916199809,Natura Chips Family Pack 500g,Snacks,Chips,SUP-014,4100,5000,Active
+SKU-0095,8997475684019,Vita Coffee Classic 600ml,Beverages,Coffee,SUP-012,7400,10500,Active
+SKU-0096,8997375197714,Pure Condensed Milk Cool Mint 100g,Dairy,Condensed Milk,SUP-013,16900,22000,Active
+SKU-0097,8992644847276,Natura Facial Wash Sakura 180ml,Personal Care,Facial Wash,SUP-006,32400,42500,Active
+SKU-0098,8995948254671,Daily Mineral Water Chocolate 200ml,Beverages,Mineral Water,SUP-009,7900,11000,Active
+SKU-0099,8992962491159,Fresh Chocolate Classic 600ml,Snacks,Chocolate,SUP-014,13700,20000,Active
+SKU-0100,8996433231472,Pure Floor Cleaner Extra Clean 750g,Home Care,Floor Cleaner,SUP-007,28300,34500,Active
+SKU-0101,8998556573246,Max Detergent Cool Mint 100g,Home Care,Detergent,SUP-010,9200,11500,Active
+SKU-0102,8994747699292,Ultra Shampoo Family Pack 500g,Personal Care,Shampoo,SUP-012,17800,25500,Active
+SKU-0103,8996554972315,Vita Yogurt Strawberry 150g,Dairy,Yogurt,SUP-003,12500,16500,Active
+SKU-0104,8999929101065,Daily Shampoo Lemon 450ml,Personal Care,Shampoo,SUP-008,27100,33500,Active
+SKU-0105,8993864059081,Daily Body Wash Family Pack 500g,Personal Care,Body Wash,SUP-011,25900,32000,New Launch
+SKU-0106,8999426850694,Natura Yogurt Classic 600ml,DAIRY,Yogurt,SUP-014,14400,18000,Active
+SKU-0107,8997751356568,Natura Dishwash Lemon 450ml,  Home Care ,Dishwash,SUP-012,16700,20000,Active
+SKU-0108,8995181592277,Gold Floor Cleaner Honey 300ml,Home Care,Floor Cleaner,SUP-008,16400,23000,Active
+SKU-0109,8995464285982,Fresh Facial Wash Lemon 450ml,Personal Care,Facial Wash,SUP-010,20000,27500,Active
+SKU-0110,8992784572192,Pure Chips Extra Clean 750g,Snacks,Chips,SUP-013,11800,16500,Active
+SKU-0111,8996001680218,Daily Body Wash Chocolate 200ml,personal care,Body Wash,SUP-012,19100,27000,Active
+SKU-0112,8999503787171,Pro Dishwash Chocolate 200ml,Home Care,Dishwash,SUP-002,19900,24000,Active
+SKU-0113,8998182649048,Fresh Dishwash Cool Mint 100g,Home Care,Dishwash,SUP-014,27900,40000,New Launch
+SKU-0114,8993620283102,Fresh Isotonic Strawberry 150g,beverages,Isotonic,SUP-015,7500,10000,Active
+SKU-0115,8993115806625,Daily Mineral Water Family Pack 500g,Beverages,Mineral Water,SUP-015,11300,14000,Active
+SKU-0116,8999381721143,Gold Coffee Family Pack 500g,  Beverages ,Coffee,SUP-004,9800,13000,New Launch
+SKU-0117,8998064477344,Daily Isotonic Chocolate 200ml,Beverages,Isotonic,SUP-005,5600,8000,Active
+SKU-0118,8991091729577,Pro UHT Milk Cool Mint 100g,Dairy,UHT Milk,SUP-003,11200,13500,Active
+SKU-0119,8996295689007,Prima Biscuits Extra Clean 750g,Snacks,Biscuits,SUP-005,17100,24500,New Launch
+SKU-0120,8991749459431,Gold Mineral Water Honey 300ml,Beverages,Mineral Water,SUP-001,8400,11500,Active
+SKU-0121,8996043349038,Fresh Mineral Water Classic 600ml,Beverages,Mineral Water,SUP-012,9400,12500,Active
+SKU-0122,8993549776132,Pro Shampoo Lemon 450ml,Personal Care,Shampoo,SUP-010,9400,13000,New Launch
+SKU-0123,8995140460939,Fresh Isotonic Classic 600ml,Beverages,Isotonic,SUP-014,9100,12000,Active
+SKU-0124,8992905085701,Max Coffee Honey 300ml,Beverages,Coffee,SUP-010,4900,6000,Active
+SKU-0125,8996691628146,Natura Floor Cleaner Chocolate 200ml,Home Care,Floor Cleaner,SUP-005,21900,29000,Active
+SKU-0126,8994717261214,Daily Toothpaste Sakura 180ml,Personal Care,Toothpaste,SUP-015,15500,20000,Active
+SKU-0127,8995703357871,Prima Body Wash Classic 600ml,personal care,Body Wash,SUP-011,16400,21000,Active
+SKU-0128,8995695387521,Vita Coffee Extra Clean 750g,Beverages,Coffee,SUP-013,4600,6000,New Launch
+SKU-0129,8993877685081,Natura Body Wash Original 250ml,Personal Care,Body Wash,SUP-014,29800,43000,Active
+SKU-0130,8997873709012,Daily UHT Milk Cool Mint 100g,Dairy,UHT Milk,SUP-010,21100,17935,Active
+SKU-0131,8997684109313,Pro Coffee Honey 300ml,Beverages,Coffee,SUP-010,6200,8500,Active
+SKU-0132,8999702693937,Max UHT Milk Family Pack 500g,Dairy,UHT Milk,SUP-003,13500,18500,Active
+SKU-0133,8998118240999,Pro Mineral Water Cool Mint 100g,Beverages,Mineral Water,SUP-012,3000,3500,Active
+SKU-0134,8997243361127,Vita Wafer Honey 300ml,snacks,Wafer,SUP-005,14800,19000,Active
+SKU-0135,8991668210614,Natura Detergent Classic 600ml,Home Care,Detergent,SUP-011,9700,12500,Discontinued
+SKU-0136,8997073872915,Vita Biscuits Classic 600ml,Snacks,Biscuits,SUP-006,10000,12500,Active
+SKU-0137,8992324651201,Max Chocolate Cool Mint 100g,Snacks,Chocolate,SUP-010,3900,4500,Active
+SKU-0138,8998577013359,Natura Yogurt Strawberry 150g,  Dairy ,Yogurt,SUP-002,4800,6500,Active
+SKU-0139,8994022245086,Fresh Floor Cleaner Sakura 180ml,Home Care,Floor Cleaner,SUP-014,28900,40500,Active
+SKU-0140,8995476654128,Vita Isotonic Sakura 180ml,Beverages,Isotonic,SUP-015,3800,5500,Discontinued
+SKU-0141,8997088949191,Vita Isotonic Classic 600ml,Beverages,Isotonic,SUP-001,7800,9500,Discontinued
+SKU-0142,8999245348297,Vita Isotonic Sakura 180ml,Beverages,Isotonic,SUP-014,4200,5500,Active
+SKU-0143,8992458198451,Pro UHT Milk Extra Clean 750g,Dairy,UHT Milk,SUP-002,21200,29000,Active
+SKU-0144,8998628842157,Prima Condensed Milk Lemon 450ml,Dairy,Condensed Milk,SUP-014,9300,11500,Active
+SKU-0145,8993587283948,Vita Mineral Water Honey 300ml,Beverages,Mineral Water,SUP-013,10600,14000,Active
+SKU-0146,8997977267911,Max UHT Milk Lemon 450ml,Dairy,UHT Milk,SUP-008,6700,5695,Active
+SKU-0147,8995613613759,Max Toothpaste Chocolate 200ml,Personal Care,Toothpaste,SUP-001,9900,13000,Active
+SKU-0148,8999977755129,Ultra Floor Cleaner Classic 600ml,Home Care,Floor Cleaner,SUP-007,22200,30000,Active
+SKU-0149,8996103449651,Daily Dishwash Chocolate 200ml,Home Care,Dishwash,SUP-009,11900,17000,Active
+SKU-0150,8998891474909,Daily Mineral Water Extra Clean 750g,Beverages,Mineral Water,SUP-001,6600,9000,Active
+SKU-0074,8996128695961,Pro Wafer Strawberry 150g,Snacks,Wafer,SUP-003,8000,9500,Active
+SKU-0019,8991945826486,Pure RTD Tea Chocolate 200ml,Beverages,RTD Tea,SUP-004,3600,5000,Active
+SKU-0119,8996295689007,Prima Biscuits Extra Clean 750g,Snacks,Biscuits,SUP-005,17100,24500,New Launch
+SKU-0079,8997539399243,Max Toothpaste Honey 300ml,Personal Care,Toothpaste,SUP-005,27300,23205,Active
+SKU-0077,8993051831252,Ultra Isotonic Strawberry 150g,  Beverages ,Isotonic,SUP-008,3700,5000,Active
+SKU-0032,8999623534576,Prima Dishwash Lemon 450ml,home care,Dishwash,SUP-015,28700,35000,Active
+SKU-0065,8995471357886,Pure Dishwash Original 250ml,Home Care,Dishwash,SUP-011,19100,23000,Active
+SKU-0142,8999245348297,Vita Isotonic Sakura 180ml,Beverages,Isotonic,SUP-014,4200,5500,Active
+SKU-0069,8996756711494,Pro Floor Cleaner Cool Mint 100g,  Home Care ,Floor Cleaner,SUP-015,16100,21500,Active
+SKU-0083,8993338877621,Prima Wafer Lemon 450ml,Snacks,Wafer,SUP-014,5300,6500,Active
+SKU-0111,8996001680218,Daily Body Wash Chocolate 200ml,personal care,Body Wash,SUP-012,19100,27000,Active
+SKU-0013,8995047709743,Natura Coffee Strawberry 150g,Beverages,Coffee,SUP-013,8100,10000,New Launch
+SKU-0037,8995736462531,Gold Dishwash Strawberry 150g,Home Care,Dishwash,SUP-010,12100,17500,Active
+SKU-0010,8998378385615,Daily Chocolate Strawberry 150g,Snacks,Chocolate,SUP-007,17500,25000,Active
+SKU-0020,8993084839399,Gold Detergent Classic 600ml,Home Care,Detergent,SUP-012,25700,34500,Active

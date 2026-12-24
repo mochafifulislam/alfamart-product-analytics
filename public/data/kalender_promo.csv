@@ -1,0 +1,13 @@
+promo_id,nama_promo,mekanisme,tgl_mulai,tgl_selesai,diskon_pct,subsidi_principal_pct
+PRM-01,Promo JSM Juli W1,Discount %,2026-07-03,2026-07-05,15.0,10.0
+PRM-02,Payday Hemat Juli,Bundling,2026-07-25,2026-07-31,20.0,12.0
+PRM-03,Semarak Kemerdekaan,Discount %,2026-08-14,2026-08-18,17.0,15.0
+PRM-04,Payday Hemat Agustus,Tebus Murah,2026-08-25,2026-08-31,28.0,5.0
+PRM-05,Promo JSM September W2,Discount %,2026-09-11,2026-09-13,15.0,10.0
+PRM-06,Festival Minuman Segar,B1G1,2026-09-20,2026-09-27,35.0,22.0
+PRM-07,Promo JSM Oktober W1,Discount %,2026-10-02,2026-10-04,15.0,10.0
+PRM-08,Payday Super Sale Okt,Bundling,2026-10-25,2026-10-31,22.0,15.0
+PRM-09,Promo Gajian 11.11,Discount %,2026-11-10,2026-11-13,30.0,6.0
+PRM-10,Promo JSM November W4,Tebus Murah,2026-11-27,2026-11-29,18.0,12.0
+PRM-11,Gebyar Akhir Tahun 12.12,Bundling,2026-12-11,2026-12-14,25.0,18.0
+PRM-12,Year End Clearance,Discount %,2026-12-24,2026-12-31,30.0,10.0
