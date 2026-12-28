@@ -193,14 +193,7 @@ const parseCsvText = (text) => {
   return rows;
 };
 
-const loadCsv = async (url) => {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
-  const text = await res.text();
-  return parseCsvText(text);
-};
-
-// Supabase REST API loader (with safe env lookup for es2015 targets)
+// Supabase REST API loader (publishable key support, safe env lookup)
 const getEnvVar = (key) => {
   try {
     return (typeof process !== 'undefined' && process.env && process.env[key]) || '';
@@ -208,8 +201,8 @@ const getEnvVar = (key) => {
     return '';
   }
 };
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+const SUPABASE_URL = getEnvVar('VITE_SUPABASE_URL');
+const SUPABASE_ANON_KEY = getEnvVar('VITE_SUPABASE_ANON_KEY');
 
 const fetchSupabaseTable = async (table) => {
   const pageSize = 1000;
@@ -221,8 +214,7 @@ const fetchSupabaseTable = async (table) => {
       `${SUPABASE_URL}/rest/v1/${table}?select=*&limit=${pageSize}&offset=${offset}`,
       {
         headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+          apikey: SUPABASE_ANON_KEY
         }
       }
     );
