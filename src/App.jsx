@@ -121,6 +121,33 @@ const getPromoRecStyle = (rec) => {
   return 'bg-[#ED1C24] text-white';
 };
 
+// Custom Tooltip for SKU Efficiency Quadrant Scatter Chart
+const ScatterTooltip = ({ active, payload }) => {
+  if (!active || !payload || !payload.length) return null;
+  const d = payload[0].payload;
+  return (
+    <div className="bg-white border border-slate-200 rounded-lg shadow-lg p-3 text-xs space-y-1">
+      <p className="font-bold text-[#003A70]">{d.name}</p>
+      <p className="text-slate-500">
+        {d.id} •{' '}
+        <span style={{ color: CATEGORY_COLORS[d.category] || '#005BAA' }} className="font-semibold">
+          {d.category}
+        </span>
+      </p>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 pt-1 border-t border-slate-100">
+        <span className="text-slate-500">Qty Terjual:</span>
+        <span className="font-mono font-semibold text-right">{fmtNum(d.qty)} pcs</span>
+        <span className="text-slate-500">Gross Margin:</span>
+        <span className="font-mono font-semibold text-right">{d.margin.toFixed(1).replace('.', ',')}%</span>
+        <span className="text-slate-500">GMROI:</span>
+        <span className="font-mono font-semibold text-right">{d.gmroi.toFixed(1).replace('.', ',')}x</span>
+        <span className="text-slate-500">OOS Rate:</span>
+        <span className="font-mono font-semibold text-right">{d.oos.toFixed(1).replace('.', ',')}%</span>
+      </div>
+    </div>
+  );
+};
+
 // Lightweight built-in CSV parser (no external papaparse dependency needed)
 const parseCsvText = (text) => {
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim() !== '');
@@ -173,32 +200,41 @@ const loadCsv = async (url) => {
   return parseCsvText(text);
 };
 
-// ============================================================================
-// 3. CUSTOM TOOLTIP
-// ============================================================================
-
-const ScatterTooltip = ({ active, payload }) => {
-  if (!active || !payload || !payload.length) return null;
-  const d = payload[0].payload;
-  return (
-    <div className="bg-white border border-slate-200 rounded-lg shadow-lg p-3 text-xs space-y-1">
-      <p className="font-bold text-[#003A70]">{d.name}</p>
-      <p className="text-slate-500">
-        {d.id} • <span className="font-semibold" style={{ color: CATEGORY_COLORS[d.category] || '#005BAA' }}>{d.category}</span>
-      </p>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 pt-1 border-t border-slate-100 tabular-nums">
-        <span className="text-slate-500">Qty Terjual</span>
-        <span className="font-semibold text-right text-slate-800">{fmtNum(d.qty)} pcs</span>
-        <span className="text-slate-500">Gross Margin</span>
-        <span className="font-semibold text-right text-emerald-700">{d.margin.toFixed(1).replace('.', ',')}%</span>
-        <span className="text-slate-500">GMROI</span>
-        <span className="font-semibold text-right text-[#003A70]">{d.gmroi.toFixed(1).replace('.', ',')}x</span>
-        <span className="text-slate-500">OOS Rate</span>
-        <span className="font-semibold text-right text-[#ED1C24]">{d.oos.toFixed(1).replace('.', ',')}%</span>
-      </div>
-    </div>
-  );
+// Supabase REST API loader (with safe env lookup for es2015 targets)
+const getEnvVar = (key) => {
+  try {
+    return (typeof process !== 'undefined' && process.env && process.env[key]) || '';
+  } catch {
+    return '';
+  }
 };
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+
+const fetchSupabaseTable = async (table) => {
+  const pageSize = 1000;
+  let offset = 0;
+  let allRows = [];
+
+  while (true) {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/${table}?select=*&limit=${pageSize}&offset=${offset}`,
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+        }
+      }
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${table}`);
+    const batch = await res.json();
+    allRows = allRows.concat(batch);
+    if (batch.length < pageSize) break;
+    offset += pageSize;
+  }
+  return allRows;
+};
+const IS_SUPABASE_CONNECTED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 // ============================================================================
 // 4. MAIN APPLICATION COMPONENT (LIVE CSV LOADER)
@@ -245,10 +281,10 @@ export default function App() {
         setError('');
 
         const [trx, prod, promo, supp] = await Promise.all([
-          loadCsv('/data/transaksi_harian.csv'),
-          loadCsv('/data/master_produk.csv'),
-          loadCsv('/data/kalender_promo.csv'),
-          loadCsv('/data/master_supplier_principal.csv')
+          SUPABASE_URL && SUPABASE_ANON_KEY ? fetchSupabaseTable('transaksi_harian') : loadCsv('/data/transaksi_harian.csv'),
+          SUPABASE_URL && SUPABASE_ANON_KEY ? fetchSupabaseTable('master_produk') : loadCsv('/data/master_produk.csv'),
+          SUPABASE_URL && SUPABASE_ANON_KEY ? fetchSupabaseTable('kalender_promo') : loadCsv('/data/kalender_promo.csv'),
+          SUPABASE_URL && SUPABASE_ANON_KEY ? fetchSupabaseTable('master_supplier_principal') : loadCsv('/data/master_supplier_principal.csv')
         ]);
 
         if (!mounted) return;
@@ -873,7 +909,7 @@ export default function App() {
             <div className="flex items-center gap-2 self-start md:self-center">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/15 border border-white/25 text-[11px] font-semibold text-white">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#FFCD00]" />
-                Live CSV: {fmtNum(rawData.facts.length)} Baris Bersih
+                {IS_SUPABASE_CONNECTED ? 'Live DB (Supabase)' : 'Live CSV'}: {fmtNum(rawData.facts.length)} Baris Bersih
               </span>
             </div>
           </div>
@@ -1659,7 +1695,11 @@ export default function App() {
 
       <footer className="bg-white border-t border-slate-200 mt-6">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 text-center text-[11px] text-slate-500">
-          Data Source: Live CSV (<strong className="text-[#003A70]">transaksi_harian.csv, master_produk.csv, kalender_promo.csv, master_supplier_principal.csv</strong>) • Product Analyst Specialist Portfolio
+          Data Source: {IS_SUPABASE_CONNECTED ? (
+            <>Live PostgreSQL Database (<strong className="text-[#003A70]">Supabase REST API</strong>)</>
+          ) : (
+            <>Live CSV (<strong className="text-[#003A70]">transaksi_harian.csv, master_produk.csv, kalender_promo.csv, master_supplier_principal.csv</strong>)</>
+          )} • Product Analyst Specialist Portfolio
         </div>
       </footer>
     </div>
