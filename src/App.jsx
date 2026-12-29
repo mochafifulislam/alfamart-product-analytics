@@ -211,9 +211,9 @@ const fetchSupabaseTable = async (table) => {
 
   // Gunakan header Authorization hanya jika key berupa JWT legacy (eyJ...)
   const headers = { apikey: SUPABASE_ANON_KEY };
-  if (SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.startsWith('sb_publishable_')) {
-    headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
-  }
+  // if (SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.startsWith('sb_publishable_')) {
+  //   headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+  // }
 
   while (true) {
     const res = await fetch(
