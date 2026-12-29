@@ -197,11 +197,22 @@ const parseCsvText = (text) => {
 // Supabase REST API loader (publishable key support, safe env lookup)
 const getEnvVar = (key) => {
   try {
-    return (typeof process !== 'undefined' && process.env && process.env[key]) || '';
+    if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env[key]) {
+      return import.meta.env[key];
+    }
   } catch {
-    return '';
+    // ignore
   }
+  try {
+    if (typeof process !== 'undefined' && process.env && process.env[key]) {
+      return process.env[key];
+    }
+  } catch {
+    // ignore
+  }
+  return '';
 };
+
 const SUPABASE_URL = getEnvVar('VITE_SUPABASE_URL');
 const SUPABASE_ANON_KEY = getEnvVar('VITE_SUPABASE_ANON_KEY');
 
