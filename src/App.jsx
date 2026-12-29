@@ -43,7 +43,8 @@ import {
   Store,
   Truck,
   Loader2,
-  Sparkles
+  Sparkles,
+  SlidersHorizontal
 } from 'lucide-react';
 
 // ============================================================================
@@ -201,15 +202,14 @@ const getEnvVar = (key) => {
     return '';
   }
 };
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+const SUPABASE_URL = getEnvVar('VITE_SUPABASE_URL');
+const SUPABASE_ANON_KEY = getEnvVar('VITE_SUPABASE_ANON_KEY');
 
 const fetchSupabaseTable = async (table) => {
   const pageSize = 1000;
   let offset = 0;
   let allRows = [];
 
-  // Gunakan header Authorization hanya jika key berupa JWT legacy (eyJ...)
   const headers = { apikey: SUPABASE_ANON_KEY };
   if (SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.startsWith('sb_publishable_')) {
     headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
@@ -237,7 +237,7 @@ const loadCsv = async (path) => {
 const IS_SUPABASE_CONNECTED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 // ============================================================================
-// 4. MAIN APPLICATION COMPONENT (LIVE CSV LOADER)
+// 4. MAIN APPLICATION COMPONENT (LIVE SUPABASE / CSV LOADER)
 // ============================================================================
 
 export default function App() {
@@ -245,7 +245,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Raw loaded data from public/data/*.csv
+  // Raw loaded data
   const [rawData, setRawData] = useState({
     facts: [],
     rawRowsCount: 0,
@@ -262,6 +262,11 @@ export default function App() {
   const [selectedCluster, setSelectedCluster] = useState('All');
   const [selectedPeriod, setSelectedPeriod] = useState('All');
   const [selectedMechanism, setSelectedMechanism] = useState('All');
+
+  // What-If Promo Simulator States (Tab 2)
+  const [simDiscount, setSimDiscount] = useState(25);
+  const [simSubsidy, setSimSubsidy] = useState(10);
+  const [simUplift, setSimUplift] = useState(35);
 
   // Table Filters & Sort
   const [skuSearch, setSkuSearch] = useState('');
@@ -342,7 +347,7 @@ export default function App() {
           };
         });
 
-        // Clean & enrich transactions (mirrors 03_Fact_Sales_Clean ETL)
+        // Clean & enrich transactions
         let orphanRows = 0;
         let priceBelowHppRows = 0;
         const facts = [];
@@ -394,6 +399,7 @@ export default function App() {
             qty,
             stok,
             hpp: p.hpp_satuan,
+            price: p.harga_jual_normal,
             netSales,
             cogs,
             profit,
@@ -466,7 +472,7 @@ export default function App() {
     setPrincipalSearch('');
   };
 
-  // Apply Global Filters to live 43,767+ fact rows
+  // Apply Global Filters
   const filteredFacts = useMemo(() => {
     return rawData.facts.filter((f) => {
       if (selectedCategory !== 'All' && f.category !== selectedCategory) return false;
@@ -507,7 +513,7 @@ export default function App() {
     };
   }, [filteredFacts]);
 
-  // Live SKU Aggregation (ALL Active SKUs with ABC-XYZ Classification)
+  // Live SKU Aggregation (ALL Active SKUs with ABC-XYZ + Est. Lost Sales OOS)
   const skuList = useMemo(() => {
     const map = {};
     const dailyBySku = {};
@@ -525,7 +531,8 @@ export default function App() {
           oosDays: 0,
           rows: 0,
           invSum: 0,
-          hpp: f.hpp
+          hpp: f.hpp,
+          price: f.price
         };
       }
       const s = map[f.skuId];
@@ -546,13 +553,20 @@ export default function App() {
       const margin = s.sales > 0 ? (s.profit / s.sales) * 100 : 0;
       const oos = s.rows > 0 ? (s.oosDays / s.rows) * 100 : 0;
 
+      // Est. Lost Sales & Profit (OOS)
+      const availableDays = Math.max(1, s.rows - s.oosDays);
+      const avgDailyQty = s.qty / availableDays;
+      const estLostQty = s.oosDays * avgDailyQty;
+      const estLostSales = estLostQty * s.price;
+      const estLostProfit = estLostQty * Math.max(0, s.price - s.hpp);
+
       const vals = Object.values(dailyBySku[s.id] || {});
       const mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
       const variance = vals.length ? vals.reduce((a, b) => a + (b - mean) ** 2, 0) / vals.length : 0;
       const cv = mean > 0 ? Math.sqrt(variance) / mean : 99;
       const xyz = cv <= 0.5 ? 'X' : cv <= 0.9 ? 'Y' : 'Z';
 
-      return { ...s, gmroi, margin, oos, xyz };
+      return { ...s, gmroi, margin, oos, xyz, estLostSales, estLostProfit };
     });
 
     arr.sort((a, b) => b.sales - a.sales);
@@ -565,6 +579,9 @@ export default function App() {
       return { ...s, abcXyz: `${abc}${s.xyz}` };
     });
   }, [filteredFacts]);
+
+  const totalEstLostSales = useMemo(() => skuList.reduce((s, x) => s + x.estLostSales, 0), [skuList]);
+  const totalEstLostProfit = useMemo(() => skuList.reduce((s, x) => s + x.estLostProfit, 0), [skuList]);
 
   const filteredSkus = useMemo(() => {
     const q = skuSearch.trim().toLowerCase();
@@ -678,6 +695,40 @@ export default function App() {
     return { sales, profit, uplift, regAvg, proAvg, profitableCount, dilutiveCount, total: promoEvents.length };
   }, [promoEvents, filteredFacts]);
 
+  // Executive Auto-Insight Data (Tab 1)
+  const autoInsights = useMemo(() => {
+    const topP = topPrincipals[0];
+    const topPShare = topP && t1Kpi.profit > 0 ? (topP.profit / t1Kpi.profit) * 100 : 0;
+    const heroOosCount = skuList.filter((s) => (s.abcXyz === 'AX' || s.abcXyz === 'AY') && s.oosDays > 0).length;
+    return {
+      topPrincipalName: topP ? topP.name : '-',
+      topPrincipalShare: topPShare,
+      heroOosCount,
+      dilutiveEvents: promoKpi.dilutiveCount
+    };
+  }, [topPrincipals, t1Kpi.profit, skuList, promoKpi.dilutiveCount]);
+
+  // What-If Promo Simulator Calculation (Tab 2)
+  const simResult = useMemo(() => {
+    const baseMargin = (t1Kpi.marginPct || 22) / 100;
+    const disc = simDiscount / 100;
+    const subs = simSubsidy / 100;
+    const effMargin = disc < 1 ? (((1 - disc) - (1 - baseMargin) + subs) / (1 - disc)) * 100 : -100;
+    const breakEvenSubsidy = Math.max(0, (disc - baseMargin) * 100);
+    const projectedSales = promoKpi.regAvg * (1 + simUplift / 100);
+    const projectedProfit = projectedSales * (effMargin / 100);
+    let status = 'Sehat (Scale Up)';
+    let statusCls = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+    if (effMargin < 0) {
+      status = 'Margin Dilutive (Rugi)';
+      statusCls = 'bg-rose-100 text-[#ED1C24] border-rose-200';
+    } else if (effMargin < 10) {
+      status = 'Tipis (Waspada)';
+      statusCls = 'bg-amber-100 text-amber-800 border-amber-200';
+    }
+    return { effMargin, breakEvenSubsidy, projectedSales, projectedProfit, status, statusCls };
+  }, [t1Kpi.marginPct, simDiscount, simSubsidy, simUplift, promoKpi.regAvg]);
+
   // Tab 4: Store Performance & Stockout (OOS) Alert
   const storePerformance = useMemo(() => {
     const map = {};
@@ -722,7 +773,7 @@ export default function App() {
           s.abcXyz.toLowerCase().includes(q)
         );
       })
-      .sort((a, b) => b.oosDays - a.oosDays);
+      .sort((a, b) => b.estLostSales - a.estLostSales);
   }, [skuList, oosSearch]);
 
   const dailyTrendData = useMemo(() => {
@@ -867,9 +918,9 @@ export default function App() {
       rows = promoEvents.map((e) => [e.id, `"${e.name}"`, e.month, e.mechanism, e.discount, e.subsidy, Math.round(e.sales), Math.round(e.profit), `"${e.rec}"`].join(','));
       filename = 'Alfamart_Efektivitas_Promosi_H2_2026.csv';
     } else if (activeTab === 'stores') {
-      headers = ['Kode Toko', 'Klaster', 'Net Sales (Rp)', 'Gross Profit (Rp)', 'GM %', 'OOS Events', 'OOS Rate %'];
-      rows = storePerformance.map((s) => [s.store, s.cluster, Math.round(s.sales), Math.round(s.profit), s.marginPct.toFixed(2), s.oosEvents, s.oosRate.toFixed(2)].join(','));
-      filename = 'Alfamart_Performa_Toko_OOS_H2_2026.csv';
+      headers = ['SKU ID', 'Nama Produk', 'Principal', 'ABC-XYZ', 'OOS Events', 'OOS Rate %', 'Est Lost Sales (Rp)', 'Est Lost Profit (Rp)'];
+      rows = oosRiskList.map((s) => [s.id, `"${s.name}"`, `"${s.principal}"`, s.abcXyz, s.oosDays, s.oos.toFixed(2), Math.round(s.estLostSales), Math.round(s.estLostProfit)].join(','));
+      filename = 'Alfamart_OOS_Lost_Sales_H2_2026.csv';
     } else {
       headers = ['Kode', 'Principal', 'Distributor', 'Kategori', 'Lead Time (Hari)', 'MOQ (Karton)', 'Rebate %', 'Revenue Contribution (Rp)'];
       rows = masterPrincipalTable.map((p) => [p.code, `"${p.name}"`, `"${p.distributor}"`, p.category, p.leadTime, p.moq, p.rebatePct, Math.round(p.sales)].join(','));
@@ -891,8 +942,8 @@ export default function App() {
     return (
       <div className="min-h-screen bg-[#F4F6FA] flex flex-col items-center justify-center p-6 text-center">
         <Loader2 className="w-10 h-10 text-[#ED1C24] animate-spin mb-3" />
-        <h2 className="text-lg font-bold text-[#003A70]">Memuat Data CSV Asli dari /data/...</h2>
-        <p className="text-xs text-slate-500 mt-1">Sedang memproses 45.010 baris transaksi, master produk, promo &amp; principal</p>
+        <h2 className="text-lg font-bold text-[#003A70]">Memuat Data Analytics Alfamart...</h2>
+        <p className="text-xs text-slate-500 mt-1">Sedang memproses transaksi, master produk, promo &amp; principal</p>
       </div>
     );
   }
@@ -911,7 +962,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F4F6FA] text-slate-800 font-sans flex flex-col">
-      {/* 1. UNIFIED HEADER (STATIC ON MOBILE, STICKY ON DESKTOP) + NAV + FILTER */}
+      {/* 1. UNIFIED HEADER */}
       <div className="md:sticky md:top-0 z-50 shadow-sm">
         <header className="bg-gradient-to-r from-[#ED1C24] via-[#D61820] to-[#B8141B] text-white">
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
@@ -1043,6 +1094,44 @@ export default function App() {
       <main className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5 flex-1">
         {activeTab === 'product' && (
           <div className="space-y-5">
+            {/* EXECUTIVE AUTO-INSIGHT BOX */}
+            <section className="bg-gradient-to-r from-[#003A70] to-[#005BAA] text-white rounded-xl shadow-xs p-4 sm:p-5">
+              <div className="flex items-center gap-2 mb-2.5">
+                <Sparkles className="w-4 h-4 text-[#FFCD00]" />
+                <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#FFCD00]">
+                  Executive Auto-Insight (Real-Time)
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed">
+                <div className="bg-white/10 rounded-lg p-3 border border-white/15">
+                  <p className="font-bold text-[#FFCD00] mb-0.5">🏆 Top Profit Driver</p>
+                  <p>
+                    Principal <strong>{autoInsights.topPrincipalName}</strong> menyumbang{' '}
+                    <strong>{autoInsights.topPrincipalShare.toFixed(1).replace('.', ',')}%</strong> dari total Gross Profit pada filter aktif.
+                  </p>
+                </div>
+                <div className="bg-white/10 rounded-lg p-3 border border-white/15">
+                  <p className="font-bold text-rose-200 mb-0.5">⚠️ Urgent OOS Alert</p>
+                  <p>
+                    Terdapat <strong>{autoInsights.heroOosCount} Hero SKU (AX/AY)</strong> pernah stok kosong dengan estimasi{' '}
+                    <strong>Lost Sales {fmtRpShort(totalEstLostSales)}</strong>.
+                  </p>
+                </div>
+                <div className="bg-white/10 rounded-lg p-3 border border-white/15">
+                  <p className="font-bold text-emerald-200 mb-0.5">🏷️ Promo Health</p>
+                  <p>
+                    {autoInsights.dilutiveEvents > 0 ? (
+                      <>
+                        Waspada <strong>{autoInsights.dilutiveEvents} event promo</strong> bersifat <em>Margin Dilutive</em> (rugi profit) — perlu negosiasi ulang subsidi.
+                      </>
+                    ) : (
+                      <>Seluruh event promo pada filter aktif menghasilkan <strong>Gross Profit positif</strong>.</>
+                    )}
+                  </p>
+                </div>
+              </div>
+            </section>
+
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#ED1C24] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
@@ -1091,7 +1180,7 @@ export default function App() {
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div>
                     <h2 className="text-sm sm:text-base font-bold text-[#003A70]">SKU Efficiency Quadrant (Qty Terjual vs Gross Margin %)</h2>
-                    <p className="text-xs text-slate-500">Seluruh {filteredSkus.length} SKU aktif dari data CSV asli</p>
+                    <p className="text-xs text-slate-500">Seluruh {filteredSkus.length} SKU aktif</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-[11px]">
                     {Object.entries(CATEGORY_COLORS).map(([cat, col]) => (
@@ -1157,7 +1246,7 @@ export default function App() {
                   <div>
                     <h2 className="text-sm sm:text-base font-bold text-[#003A70]">ABC-XYZ Action Matrix &amp; SKU Recommendation</h2>
                     <p className="text-xs text-slate-500">
-                      Menampilkan <strong className="text-[#003A70]">{displayedSkus.length}</strong> dari <strong className="text-[#003A70]">{sortedSkus.length}</strong> SKU (Total Aktif: {skuList.length} SKU dari CSV)
+                      Menampilkan <strong className="text-[#003A70]">{displayedSkus.length}</strong> dari <strong className="text-[#003A70]">{sortedSkus.length}</strong> SKU (Total Aktif: {skuList.length} SKU)
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -1313,6 +1402,98 @@ export default function App() {
                 </div>
                 <p className="text-2xl font-extrabold text-[#ED1C24] tabular-nums mt-2">{promoKpi.dilutiveCount} Event</p>
                 <p className="text-[11px] text-[#ED1C24] font-medium mt-0.5">{promoKpi.dilutiveCount > 0 ? 'Perlu evaluasi subsidi' : 'Tidak ada pada filter'}</p>
+              </div>
+            </section>
+
+            {/* WHAT-IF PROMO SIMULATOR */}
+            <section className="bg-white border border-slate-200 border-l-4 border-l-[#005BAA] rounded-xl shadow-xs p-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-[#003A70] flex items-center gap-2">
+                    <SlidersHorizontal className="w-4 h-4 text-[#005BAA]" />
+                    <span>What-If Promo &amp; Subsidy Simulator (Negosiasi Principal)</span>
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Simulasikan diskon &amp; subsidi principal secara instan berdasarkan Base Margin aktif ({(t1Kpi.marginPct || 0).toFixed(1).replace('.', ',')}%)
+                  </p>
+                </div>
+                <span className={`px-3 py-1 rounded-full text-xs font-bold border self-start sm:self-center ${simResult.statusCls}`}>
+                  {simResult.status}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                <div className="lg:col-span-7 space-y-3.5">
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold mb-1">
+                      <span className="text-slate-700">Diskon ke Konsumen (%)</span>
+                      <span className="text-[#ED1C24] font-mono">{simDiscount}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="5"
+                      max="50"
+                      value={simDiscount}
+                      onChange={(e) => setSimDiscount(Number(e.target.value))}
+                      className="w-full accent-[#ED1C24] cursor-pointer"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold mb-1">
+                      <span className="text-slate-700">Subsidi dari Principal (%)</span>
+                      <span className="text-[#005BAA] font-mono">{simSubsidy}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="35"
+                      value={simSubsidy}
+                      onChange={(e) => setSimSubsidy(Number(e.target.value))}
+                      className="w-full accent-[#005BAA] cursor-pointer"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold mb-1">
+                      <span className="text-slate-700">Target Sales Uplift (%)</span>
+                      <span className="text-emerald-700 font-mono">+{simUplift}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={simUplift}
+                      onChange={(e) => setSimUplift(Number(e.target.value))}
+                      className="w-full accent-emerald-600 cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                    <span className="text-[11px] font-semibold text-slate-500">Effective Margin %</span>
+                    <p className={`text-xl font-extrabold tabular-nums mt-0.5 ${simResult.effMargin < 0 ? 'text-[#ED1C24]' : 'text-[#003A70]'}`}>
+                      {simResult.effMargin.toFixed(1).replace('.', ',')}%
+                    </p>
+                  </div>
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                    <span className="text-[11px] font-semibold text-slate-500">Min. Subsidi Break-Even</span>
+                    <p className="text-xl font-extrabold text-[#005BAA] tabular-nums mt-0.5">
+                      {simResult.breakEvenSubsidy.toFixed(1).replace('.', ',')}%
+                    </p>
+                  </div>
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                    <span className="text-[11px] font-semibold text-slate-500">Proyeksi Sales / Hari</span>
+                    <p className="text-sm font-extrabold text-[#003A70] tabular-nums mt-1">
+                      {fmtRpShort(simResult.projectedSales)}
+                    </p>
+                  </div>
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                    <span className="text-[11px] font-semibold text-slate-500">Proyeksi Profit / Hari</span>
+                    <p className={`text-sm font-extrabold tabular-nums mt-1 ${simResult.projectedProfit < 0 ? 'text-[#ED1C24]' : 'text-emerald-700'}`}>
+                      {fmtRpShort(simResult.projectedProfit)}
+                    </p>
+                  </div>
+                </div>
               </div>
             </section>
 
@@ -1617,26 +1798,26 @@ export default function App() {
               </div>
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#ED1C24] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Kejadian OOS</span>
-                  <AlertTriangle className="w-4 h-4 text-[#ED1C24]" />
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Est. Lost Sales (OOS)</span>
+                  <DollarSign className="w-4 h-4 text-[#ED1C24]" />
                 </div>
-                <p className="text-2xl font-extrabold text-[#ED1C24] tabular-nums mt-2">{fmtNum(t1Kpi.oosEvents)}</p>
-                <p className="text-[11px] text-[#ED1C24] font-medium mt-0.5">OOS Rate: {t1Kpi.oosRate.toFixed(2).replace('.', ',')}%</p>
+                <p className="text-2xl font-extrabold text-[#ED1C24] tabular-nums mt-2">{fmtRpShort(totalEstLostSales)}</p>
+                <p className="text-[11px] text-[#ED1C24] font-medium mt-0.5">Potensi Lost Profit: {fmtRpShort(totalEstLostProfit)}</p>
               </div>
               <div className="bg-white border border-slate-200 border-t-4 border-t-[#FFCD00] rounded-xl shadow-xs p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">SKU Risiko OOS</span>
-                  <Package className="w-4 h-4 text-amber-600" />
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Kejadian OOS</span>
+                  <AlertTriangle className="w-4 h-4 text-amber-600" />
                 </div>
-                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{oosRiskList.length} SKU</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">Pernah stok = 0 di periode aktif</p>
+                <p className="text-2xl font-extrabold text-[#003A70] tabular-nums mt-2">{fmtNum(t1Kpi.oosEvents)}</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">{oosRiskList.length} SKU pernah stok = 0</p>
               </div>
             </section>
 
             <section className="bg-white border border-slate-200 rounded-xl shadow-xs p-5">
               <div className="mb-3">
                 <h2 className="text-sm sm:text-base font-bold text-[#003A70]">Store Performance Ranking (Net Sales vs Gross Profit)</h2>
-                <p className="text-xs text-slate-500">Performa penjualan &amp; profit per kode toko dari transaksi_harian.csv</p>
+                <p className="text-xs text-slate-500">Performa penjualan &amp; profit per kode toko</p>
               </div>
               <div className="w-full h-[320px]">
                 <ResponsiveContainer width="100%" height="100%">
@@ -1656,8 +1837,8 @@ export default function App() {
             <section className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
               <div className="px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
                 <div>
-                  <h2 className="text-sm sm:text-base font-bold text-[#003A70]">OOS Risk Monitor (Daftar SKU Paling Sering Stockout)</h2>
-                  <p className="text-xs text-slate-500">Diurutkan dari jumlah kejadian stok = 0 terbanyak</p>
+                  <h2 className="text-sm sm:text-base font-bold text-[#003A70]">OOS Risk Monitor &amp; Est. Lost Sales (Rupiah)</h2>
+                  <p className="text-xs text-slate-500">Diurutkan dari estimasi kehilangan omzet (Lost Sales Rp) terbesar</p>
                 </div>
                 <div className="relative w-full sm:w-72">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2" />
@@ -1679,7 +1860,8 @@ export default function App() {
                       <th className="px-4 py-3 whitespace-nowrap">Principal</th>
                       <th className="px-4 py-3 whitespace-nowrap">ABC-XYZ</th>
                       <th className="px-4 py-3 text-right whitespace-nowrap">OOS Events</th>
-                      <th className="px-4 py-3 text-right whitespace-nowrap">OOS Rate</th>
+                      <th className="px-4 py-3 text-right whitespace-nowrap">Est. Lost Sales</th>
+                      <th className="px-4 py-3 text-right whitespace-nowrap">Est. Lost Profit</th>
                       <th className="px-4 py-3 whitespace-nowrap">Prioritas</th>
                     </tr>
                   </thead>
@@ -1694,8 +1876,9 @@ export default function App() {
                           <td className="px-4 py-2.5 whitespace-nowrap">
                             <span className="px-2 py-0.5 rounded bg-slate-100 text-[#003A70] font-mono font-bold border border-slate-200">{sku.abcXyz}</span>
                           </td>
-                          <td className="px-4 py-2.5 text-right tabular-nums font-bold text-[#ED1C24] whitespace-nowrap">{fmtNum(sku.oosDays)}</td>
-                          <td className="px-4 py-2.5 text-right tabular-nums text-slate-700 whitespace-nowrap">{sku.oos.toFixed(1).replace('.', ',')}%</td>
+                          <td className="px-4 py-2.5 text-right tabular-nums text-slate-700 whitespace-nowrap">{fmtNum(sku.oosDays)}</td>
+                          <td className="px-4 py-2.5 text-right tabular-nums font-bold text-[#ED1C24] whitespace-nowrap">{fmtRpShort(sku.estLostSales)}</td>
+                          <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-amber-700 whitespace-nowrap">{fmtRpShort(sku.estLostProfit)}</td>
                           <td className="px-4 py-2.5 whitespace-nowrap">
                             <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isCritical ? 'bg-[#ED1C24] text-white' : 'bg-amber-100 text-amber-800'}`}>
                               {isCritical ? 'Kritis (Hero SKU)' : 'Monitor'}
