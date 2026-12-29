@@ -201,22 +201,24 @@ const getEnvVar = (key) => {
     return '';
   }
 };
-const SUPABASE_URL = getEnvVar('VITE_SUPABASE_URL');
-const SUPABASE_ANON_KEY = getEnvVar('VITE_SUPABASE_ANON_KEY');
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
 const fetchSupabaseTable = async (table) => {
   const pageSize = 1000;
   let offset = 0;
   let allRows = [];
 
+  // Gunakan header Authorization hanya jika key berupa JWT legacy (eyJ...)
+  const headers = { apikey: SUPABASE_ANON_KEY };
+  if (SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.startsWith('sb_publishable_')) {
+    headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+  }
+
   while (true) {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/${table}?select=*&limit=${pageSize}&offset=${offset}`,
-      {
-        headers: {
-          apikey: SUPABASE_ANON_KEY
-        }
-      }
+      `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/${table}?select=*&limit=${pageSize}&offset=${offset}`,
+      { headers }
     );
     if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${table}`);
     const batch = await res.json();
@@ -225,6 +227,12 @@ const fetchSupabaseTable = async (table) => {
     offset += pageSize;
   }
   return allRows;
+};
+const loadCsv = async (path) => {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${path}`);
+  const text = await res.text();
+  return parseCsvText(text);
 };
 const IS_SUPABASE_CONNECTED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
@@ -255,29 +263,48 @@ export default function App() {
   const [selectedPeriod, setSelectedPeriod] = useState('All');
   const [selectedMechanism, setSelectedMechanism] = useState('All');
 
-  // Search & Sort states
+  // Table Filters & Sort
   const [skuSearch, setSkuSearch] = useState('');
-  const [skuSort, setSkuSort] = useState({ key: 'gmroi', dir: 'desc' });
   const [skuAbcFilter, setSkuAbcFilter] = useState('All');
   const [skuRecFilter, setSkuRecFilter] = useState('All');
   const [skuRowLimit, setSkuRowLimit] = useState('Semua');
+  const [skuSort, setSkuSort] = useState({ key: 'sales', dir: 'desc' });
   const [principalSearch, setPrincipalSearch] = useState('');
   const [principalSort, setPrincipalSort] = useState({ key: 'sales', dir: 'desc' });
   const [oosSearch, setOosSearch] = useState('');
-  // Fetch & ETL all 4 CSV files on mount
+
+  // Live Data Loader (Supabase REST API with automatic local CSV fallback)
   useEffect(() => {
     let mounted = true;
     async function fetchAll() {
       try {
         setLoading(true);
-        setError('');
-
-        const [trx, prod, promo, supp] = await Promise.all([
-          SUPABASE_URL && SUPABASE_ANON_KEY ? fetchSupabaseTable('transaksi_harian') : loadCsv('/data/transaksi_harian.csv'),
-          SUPABASE_URL && SUPABASE_ANON_KEY ? fetchSupabaseTable('master_produk') : loadCsv('/data/master_produk.csv'),
-          SUPABASE_URL && SUPABASE_ANON_KEY ? fetchSupabaseTable('kalender_promo') : loadCsv('/data/kalender_promo.csv'),
-          SUPABASE_URL && SUPABASE_ANON_KEY ? fetchSupabaseTable('master_supplier_principal') : loadCsv('/data/master_supplier_principal.csv')
-        ]);
+        let trx, prod, promo, supp;
+        if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+          try {
+            [trx, prod, promo, supp] = await Promise.all([
+              fetchSupabaseTable('transaksi_harian'),
+              fetchSupabaseTable('master_produk'),
+              fetchSupabaseTable('kalender_promo'),
+              fetchSupabaseTable('master_supplier_principal')
+            ]);
+          } catch (sbErr) {
+            console.warn('Supabase gagal, fallback ke CSV lokal:', sbErr);
+            [trx, prod, promo, supp] = await Promise.all([
+              loadCsv('/data/transaksi_harian.csv'),
+              loadCsv('/data/master_produk.csv'),
+              loadCsv('/data/kalender_promo.csv'),
+              loadCsv('/data/master_supplier_principal.csv')
+            ]);
+          }
+        } else {
+          [trx, prod, promo, supp] = await Promise.all([
+            loadCsv('/data/transaksi_harian.csv'),
+            loadCsv('/data/master_produk.csv'),
+            loadCsv('/data/kalender_promo.csv'),
+            loadCsv('/data/master_supplier_principal.csv')
+          ]);
+        }
 
         if (!mounted) return;
 
