@@ -983,7 +983,7 @@ export default function App() {
               </h1>
               <p className="text-[11px] sm:text-xs text-red-50 flex items-center gap-1.5 mt-0.5">
                 <Building2 className="w-3.5 h-3.5 shrink-0 text-[#FFCD00]" />
-                <span>Product Analyst Specialist — Case Study: FMCG Minimarket Nasional</span>
+                <span> — Case Study: FMCG Minimarket Nasional</span>
               </p>
             </div>
 
@@ -1912,7 +1912,7 @@ export default function App() {
             <>Live PostgreSQL Database (<strong className="text-[#003A70]">Supabase REST API</strong>)</>
           ) : (
             <>Live CSV (<strong className="text-[#003A70]">transaksi_harian.csv, master_produk.csv, kalender_promo.csv, master_supplier_principal.csv</strong>)</>
-          )} • Product Analyst Specialist Portfolio
+          )} •  Portfolio
         </div>
       </footer>
     </div>
