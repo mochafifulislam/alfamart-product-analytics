@@ -1,10 +1,10 @@
-# 🛒 Alfamart Executive Product & Promotion Analytics Dashboard
+# 🛒 Nusantara Mart � Retail Analytics Dashboard
 
 ![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-005BAA?style=for-the-badge&logo=vercel&logoColor=white) ![React](https://img.shields.io/badge/React-Vite-61DAFB?style=for-the-badge&logo=react&logoColor=black) ![BigQuery](https://img.shields.io/badge/Google_BigQuery-OLAP-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white) ![Airflow](https://img.shields.io/badge/Apache_Airflow-ETL-017CEE?style=for-the-badge&logo=apacheairflow&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-Caching-DC382D?style=for-the-badge&logo=redis&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
 
-Dashboard analitik ritel *end-to-end* yang dibangun untuk studi kasus posisi **Product Analyst Specialist — PT Sumber Alfaria Trijaya Tbk (Alfamart)**. Proyek ini menggabungkan **Dashboard BI Interaktif (Live di Vercel + Supabase PostgreSQL)** dengan rancangan referensi **Enterprise Retail Data Platform** (*Full Real Condition*: BigQuery OLAP Medallion, Apache Airflow, Redis Cache, dan SSO/RBAC).
+Dashboard analitik ritel *end-to-end* yang dibangun untuk studi kasus posisi **Product Analyst Specialist — Case Study: FMCG Minimarket Nasional**. Proyek ini menggabungkan **Dashboard BI Interaktif (Live di Vercel + Supabase PostgreSQL)** dengan rancangan referensi **Enterprise Retail Data Platform** (*Full Real Condition*: BigQuery OLAP Medallion, Apache Airflow, Redis Cache, dan SSO/RBAC).
 
-🔗 **Live Demo:** [alfamart-product-analytics.vercel.app](https://alfamart-product-analytics.vercel.app)
+🔗 **Live Demo:** [Nusantara Mart-product-analytics.vercel.app](https://Nusantara Mart-product-analytics.vercel.app)
 
 ---
 
@@ -14,7 +14,7 @@ Dashboard analitik ritel *end-to-end* yang dibangun untuk studi kasus posisi **P
 [19.000+ Mesin Kasir POS / ERP]
                │
                ▼ (Nightly Batch — 02:00 WIB)
-  [Apache Airflow (Orchestrator)] ──► dags/alfamart_etl_dag.py
+  [Apache Airflow (Orchestrator)] ──► dags/Nusantara Mart_etl_dag.py
                │
                ▼
   [Google BigQuery (Cloud OLAP)]  ──► database/bigquery_olap_mart.sql
@@ -70,9 +70,9 @@ raw_pos    fact_sales   mart_sku_performance (GMROI, Est. Lost Sales OOS)
 ## 📂 Struktur Repository
 
 ```text
-alfamart-product-analytics/
+Nusantara Mart-product-analytics/
 ├── dags/
-│   └── alfamart_etl_dag.py             # Tahap 2: Apache Airflow nightly ETL DAG
+│   └── Nusantara Mart_etl_dag.py             # Tahap 2: Apache Airflow nightly ETL DAG
 ├── database/
 │   ├── bigquery_olap_mart.sql          # Tahap 1: BigQuery Medallion (Bronze/Silver/Gold)
 │   └── auth_rbac_policy.sql            # Tahap 3B: Kebijakan SSO (OIDC) & RBAC (RLS)
@@ -98,8 +98,8 @@ alfamart-product-analytics/
 1. **Clone repository:**
 
    ```bash
-   git clone https://github.com/mochafifulislam/alfamart-product-analytics.git
-   cd alfamart-product-analytics
+   git clone https://github.com/mochafifulislam/Nusantara Mart-product-analytics.git
+   cd Nusantara Mart-product-analytics
    ```
 2. **Install dependencies:**
 
@@ -127,4 +127,4 @@ alfamart-product-analytics/
 **Moch Afiful Islam**
 
 * GitHub: [@mochafifulislam](https://github.com/mochafifulislam)
-* Live App: [alfamart-product-analytics.vercel.app](https://alfamart-product-analytics.vercel.app)
+* Live App: [Nusantara Mart-product-analytics.vercel.app](https://Nusantara Mart-product-analytics.vercel.app)

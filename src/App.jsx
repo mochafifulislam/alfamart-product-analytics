@@ -918,24 +918,24 @@ export default function App() {
   const handleExportCSV = () => {
     let headers = [];
     let rows = [];
-    let filename = 'Alfamart_Analytics_H2_2026.csv';
+    let filename = 'Nusantara Mart_Analytics_H2_2026.csv';
 
     if (activeTab === 'product') {
       headers = ['SKU ID', 'Nama Produk', 'Kategori', 'Principal', 'ABC-XYZ', 'Qty', 'Sales (Rp)', 'GM %', 'GMROI', 'OOS Rate %'];
       rows = sortedSkus.map((s) => [s.id, `"${s.name}"`, s.category, `"${s.principal}"`, s.abcXyz, s.qty, Math.round(s.sales), s.margin.toFixed(2), s.gmroi.toFixed(2), s.oos.toFixed(2)].join(','));
-      filename = 'Alfamart_Efisiensi_Produk_Principal_H2_2026.csv';
+      filename = 'Nusantara Mart_Efisiensi_Produk_Principal_H2_2026.csv';
     } else if (activeTab === 'promo') {
       headers = ['ID', 'Nama Event', 'Bulan', 'Mekanisme', 'Diskon %', 'Subsidi %', 'Sales (Rp)', 'Gross Profit (Rp)', 'Rekomendasi'];
       rows = promoEvents.map((e) => [e.id, `"${e.name}"`, e.month, e.mechanism, e.discount, e.subsidy, Math.round(e.sales), Math.round(e.profit), `"${e.rec}"`].join(','));
-      filename = 'Alfamart_Efektivitas_Promosi_H2_2026.csv';
+      filename = 'Nusantara Mart_Efektivitas_Promosi_H2_2026.csv';
     } else if (activeTab === 'stores') {
       headers = ['SKU ID', 'Nama Produk', 'Principal', 'ABC-XYZ', 'OOS Events', 'OOS Rate %', 'Est Lost Sales (Rp)', 'Est Lost Profit (Rp)'];
       rows = oosRiskList.map((s) => [s.id, `"${s.name}"`, `"${s.principal}"`, s.abcXyz, s.oosDays, s.oos.toFixed(2), Math.round(s.estLostSales), Math.round(s.estLostProfit)].join(','));
-      filename = 'Alfamart_OOS_Lost_Sales_H2_2026.csv';
+      filename = 'Nusantara Mart_OOS_Lost_Sales_H2_2026.csv';
     } else {
       headers = ['Kode', 'Principal', 'Distributor', 'Kategori', 'Lead Time (Hari)', 'MOQ (Karton)', 'Rebate %', 'Revenue Contribution (Rp)'];
       rows = masterPrincipalTable.map((p) => [p.code, `"${p.name}"`, `"${p.distributor}"`, p.category, p.leadTime, p.moq, p.rebatePct, Math.round(p.sales)].join(','));
-      filename = 'Alfamart_Master_Principal_Supplier_H2_2026.csv';
+      filename = 'Nusantara Mart_Master_Principal_Supplier_H2_2026.csv';
     }
 
     const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
@@ -953,7 +953,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-[#F4F6FA] flex flex-col items-center justify-center p-6 text-center">
         <Loader2 className="w-10 h-10 text-[#ED1C24] animate-spin mb-3" />
-        <h2 className="text-lg font-bold text-[#003A70]">Memuat Data Analytics Alfamart...</h2>
+        <h2 className="text-lg font-bold text-[#003A70]">Memuat Data Analytics Nusantara Mart...</h2>
         <p className="text-xs text-slate-500 mt-1">Sedang memproses transaksi, master produk, promo &amp; principal</p>
       </div>
     );
@@ -983,7 +983,7 @@ export default function App() {
               </h1>
               <p className="text-[11px] sm:text-xs text-red-50 flex items-center gap-1.5 mt-0.5">
                 <Building2 className="w-3.5 h-3.5 shrink-0 text-[#FFCD00]" />
-                <span>Product Analyst Specialist — PT Sumber Alfaria Trijaya Tbk (Alfamart)</span>
+                <span>Product Analyst Specialist — Case Study: FMCG Minimarket Nasional</span>
               </p>
             </div>
 
